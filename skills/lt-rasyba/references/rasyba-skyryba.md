@@ -211,7 +211,7 @@ TAR identifikacinių numerių gauti nepavyko: e-seimas.lrs.lt grąžina Cloudfla
 ## 16. Dalyvinės, pusdalyvinės, padalyvinės aplinkybės; pažyminiai
 
 - **[G] Išplėsta dalyvinė, pusdalyvinė ar padalyvinė aplinkybė** (arba dvi neišplėstos) GALI būti išskiriama (S 5.1): `Užpildę formą(,) gausite pasiūlymą.` `Įsigijus planą(,) sąskaitos kuriamos be ribų.` Neišplėsta (vienas žodis) neskiriama: `Registruodamiesi sutinkate ...`.
-- **[P] Išplėstinis derinamasis pažyminys po pažymimojo žodžio išskiriamas** (S 6.1): `Sąskaitos, išrašytos per programą, atitinka reikalavimus.` Prieš pažymimąjį neskiriamas: `Per Invly išrašytos sąskaitos ...` (S 6.1 pastaba 1).
+- **[P] Išplėstinis derinamasis pažyminys po pažymimojo žodžio išskiriamas** (S 6.1): `Sąskaitos, išrašytos per programą, atitinka reikalavimus.` Prieš pažymimąjį neskiriamas: `Per programą išrašytos sąskaitos ...` (S 6.1 pastaba 1).
 - **[P] Neskiriamas** nederinamasis pažyminys su prielinksniu, įnagininku, padalyvine grupe ir po žodžių `vardu`, `pavadinimu`, `tema` (S 6.1 pastaba 2): `seminaras tema „Kaip deklaruoti PVM“`.
 - **[P] Išplėstas priedėlis po pažymimojo žodžio išskiriamas** (S 6.3): `Tomas, mūsų buhalteris, atsakys.`
 
