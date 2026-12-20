@@ -5,11 +5,20 @@ A Claude Code plugin that spends your usage where it matters. Website: **[pilot-
 - **Auto effort.** Every prompt gets the reasoning effort it needs: quick questions run at Low, hard work at High.
   A judge picks it (Jev with a TypeSafe key, or Haiku on your own login).
 - **Limit guard.** Past 85% of your 5-hour or weekly limit, Auto never goes above High. **Save** caps it at Medium.
+- **Memory.** After 10 quiet minutes Haiku writes what the chat did and left open (🔔) to
+  `~/.claude/pilot/atmintis/<project>.md`; the next chat of that project starts with its last entries.
+  `/pilot prisimink <word>` searches, `/pilot atlikta <word>` closes an item. Settings: `memory`, `memoryModel`.
 - **Working guide.** Claude hands reading, searching, mechanical edits and test runs to Haiku subagents, keeps
   judgement for itself, writes the shortest code that works, loads the right design skill and the security skill
   when a change needs them.
 - **Tidy structure.** One job per file, one home per kind of code, a search for an existing component before a new
   one, and refactoring in small steps that never change behaviour.
+- **Code map.** Every new file opens with a one-line comment on its job, and a project's `CODEMAP.md` says where
+  each kind of change goes, so Claude opens the right file instead of searching. Bundles **code-map**: ask it to map
+  a project or tidy its file layout by topic, and it moves files in small verified steps.
+- **kodo-darbas, one skill for all code work.** The model ladder and subagent briefs, context saving, shortest-path
+  code, tests, debugging, review, refactoring, git, deploys and stack cards (TS, React, Next, Vite, TanStack Query,
+  Zod, Drizzle, Postgres, Supabase), read in parts only as a task needs them. The guide points code work at it.
 - **Fable plans, Opus builds.** On a model above Opus, the chat plans, decides and checks the diff, and an Opus
   subagent writes the code. Money, security and migrations stay with the chat's model.
 - **One quiet line** above the prompt: effort, model, context, and a thin line that moves while Claude works.

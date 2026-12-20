@@ -8,6 +8,7 @@ import { MARK_SVG } from './brand-mark'
 import { accent, setLight, setTheme, themedEls, type ThemeName, THEMES, tintHex } from './theme'
 import { GUIDE_PROMPT } from './guide'
 import { apiGuideBlock, apiWorkerCall, canFallback, configureApiWorker, isFallbackOn, loadApiFile, noteChatMode, readFallback, setFallback, startApiWorker } from './apiWorker'
+import { configureMemory, memoryAfterTurn, memoryCommand, memoryContext, type MemoryDeps, memoryFlush, noteChatStart } from './memory'
 import { PILL_H, stepsFromTodos, thinkingSvg, THINK_W, withTaskCreated, withTaskUpdated } from './progress'
 
 // The ladders the two sliders walk, cheapest first.
@@ -364,9 +365,9 @@ Effort: low for quick answers, medium for normal work, high for hard problems, x
 
 Effort is relative to the model in use ("Current" names it): a stronger model needs less effort for the same job. Opus at medium does about what Sonnet does at high, and Fable is stronger again. So for one and the same task pick one step lower on Opus than on Sonnet, and lower still on Fable; on Sonnet, go one step higher for hard work than you would on Opus.
 
-Judge the SCOPE and the amount of work, not whether it is code. A short message can ask for a lot: "go through my whole drive and clean it up", "review the entire repo", "migrate everything" are big, multi-step, tool-heavy jobs where mistakes are costly: never low, usually high. Low is only for answers that need no tools and no planning.
+Judge the SCOPE and the amount of work, not whether it is code. A short message can ask for a lot: "go through my whole drive and clean it up", "review the entire repo", "migrate everything", "tidy this project's file layout" are big, multi-step, tool-heavy jobs where mistakes are costly: never low, usually high. Low is only for answers that need no tools and no planning.
 
-If the message answers a question in the assistant's last reply (picks an option, says which one, confirms a plan), judge only the work that answer starts, as the reply describes it, not the length of the answer and not the work done before the question: "B" can mean "build the complicated section B" (high), while "yes" or "no" to one small action ("should I archive this?", "delete the old ones too?") is low, and picking a value for one setting (a log level, a colour, a font) is low. But picking which way to build something ("option 1", "the same shapes", "B") starts that build: judge the build. Approving a whole plan or several steps takes the effort of that plan. A plain "yes", "ok" or "do it" after "Is that OK? Then I'll build X" or "Should I build X?" approves building X: judge X, not the word.
+If the message answers a question in the assistant's last reply (picks an option, says which one, confirms a plan), judge only the work that answer starts, as the reply describes it, not the length of the answer and not the work done before the question: "B" can mean "build the complicated section B" (high), while "yes" or "no" to one small action ("should I archive this?", "delete the old ones too?") is low, and picking a value for one setting (a log level, a colour, a font) is low. But picking which way to build something ("option 1", "the same shapes", "B") starts that build: judge the build. Approving a whole plan or several steps takes the effort of that plan. Except: when the plan already lists every step exactly (which file moves where, which rename) and each step is checked by a build or test, carrying it out is mechanical: low. A plain "yes", "ok" or "do it" after "Is that OK? Then I'll build X" or "Should I build X?" approves building X: judge X, not the word.
 
 A message that pushes back on, corrects or adds to a plan or claim under discussion continues that work: keep at least the effort that work had, never drop to low for it. Thanks, praise or a closing remark with no new request is low. A question about how to do something, or about effort itself, that needs no tools is low.
 
@@ -1656,6 +1657,8 @@ let handoffThen: HandoffAfter = 'continue'
 async function startHandoff($: EngineInterface, full = false, after: HandoffAfter = config.handoffAfter) {
   if ((await read($, handoffStage)) !== null) return
   await update($, handoffStage, () => 'writing')
+  // The chat is about to be cleared: its memory entry is written now.
+  void memoryFlush($, memDeps($)).catch(() => undefined)
   handoffFull = full
   handoffThen = after
   handoffQueued = true
@@ -2826,6 +2829,8 @@ export function noClaudeHint(error: string, home: string | undefined): string | 
   const install = home && /^[A-Za-z]:/.test(home) ? 'irm https://claude.ai/install.ps1 | iex' : 'curl -fsSL https://claude.ai/install.sh | bash'
   return `This needs the Claude Code CLI. Install it with ${install}, then reopen the app.`
 }
+/** What pilot's memory needs from this file. */
+const memDeps = ($: EngineInterface): MemoryDeps => ({ transcript: m => compactTranscript(m), home: () => homeDir($) })
 const homeDir = async ($: EngineInterface) => ((await envUserProfile($)) ?? (await envHome($))) || undefined
 /** `claude <args>`, from the next place it may be when one will not start. */
 async function runClaude($: EngineInterface, args: string[], opts: Parameters<EngineInterface['process']['run']>[1]) {
@@ -3593,7 +3598,7 @@ async function slimBar($: EngineInterface, e: RenderInput<'AbovePrompt'>) {
       {/* The effort is the one accent; pressing it switches Auto. One Button holding the words, padded, so the whole
           area takes the click (an overlay sized by blank labels was a few pixels wide). */}
       <Button key="slim-auto" plain onPress={() => toggleAutoEffort($)}>
-        {' '}{v.auto ? <Text dimColor>Auto </Text> : null}<Text bold={v.auto} color={v.auto && !v.judging ? ACCENT : undefined} dimColor={!v.auto}>{word}</Text>{v.auto ? '' : <Text dimColor> (manual)</Text>}{' '}
+        {' '}{v.auto && word !== 'Auto' ? <Text dimColor>Auto </Text> : null}<Text bold={v.auto} color={v.auto && !v.judging ? ACCENT : undefined} dimColor={!v.auto}>{word}</Text>{v.auto ? '' : <Text dimColor> (manual)</Text>}{' '}
       </Button>
       {status ? <Text dimColor wrap="truncate">{status}</Text> : model ? <Text dimColor wrap="truncate">{model}</Text> : null}
       {ctx !== null && Svg ? (
@@ -3621,7 +3626,8 @@ async function slimBar($: EngineInterface, e: RenderInput<'AbovePrompt'>) {
   return (
     <Box key="slim-wrap" flexDirection="column">
       {bar}
-      <Box key="slim-usage" flexDirection="row" gap={2} paddingX={2} overflow="hidden">
+      <Box key="slim-usage" flexDirection="row" gap={2} paddingX={1} overflow="hidden">
+        <Text> </Text>
         {usage.map((u, i) => <Text key={`slim-usage-${i}`} color={u.low ? EMBER : undefined} dimColor={!u.low} wrap="truncate">{u.text}</Text>)}
       </Box>
     </Box>
@@ -3974,14 +3980,23 @@ export const register: Register = (on, options) => {
     const saved = (await $.store.get('guide').catch(() => null)) as string | null
     const api = apiGuideBlock()
     const blocks = (saved ?? (guideOn ? 'on' : 'off')) === 'on' ? [{ name: 'pilot-guide', text: GUIDE_PROMPT }] : []
+    // What the last chats of this project left: pilot's memory, a few hundred tokens at most.
+    const mem = await memoryContext($, memDeps($)).catch(() => null)
+    if (mem) blocks.push(mem)
     return blocks.length || api ? { ...result, blocks: [...result.blocks, ...blocks, ...(api ? [api] : [])] } : result
   })
   // Coding jobs on the person's own API key (Anthropic, OpenAI or an Anthropic-compatible endpoint).
   configureApiWorker(options)
+  configureMemory(options)
   applyTheme()
   pluginOptions = options
   on('session.compact', async ($, e, next) => {
     // A subagent's own compaction, the session's model by choice: Claude Code's own.
+    // The chat's memory entry first, from the whole transcript, before the compaction folds it away.
+    if (e.agentId === undefined && e.trigger !== 'precompute') {
+      const all = Array.isArray(e.messages) && e.messages.length ? e.messages : undefined
+      await memoryFlush($, memDeps($), all).catch(() => undefined)
+    }
     if (e.agentId !== undefined || config.compactWith !== 'haiku') return next(e)
     // Ahead-of-time summaries would be written by the chat's model and then not used: none.
     if (e.trigger === 'precompute') return { skip: 'pilot compacts with Haiku when it is time' }
@@ -4005,6 +4020,7 @@ export const register: Register = (on, options) => {
   })
   on('session.start', async ($, e, next) => {
     sessionStarted = Date.now()
+    noteChatStart()
     // Everything the first draw needs, asked for at once: one after the other they held the start (and with it the
     // band) for a second or more. What the draw does not need runs after, unawaited.
     const [sid, kept, kff, storedAuto, storedAutoModel, storedPick, setupDone] = await Promise.all([
@@ -4094,6 +4110,7 @@ export const register: Register = (on, options) => {
     }
     // The newest reply's text: its last block carries the warning card (see AssistantMessage).
     if (!e.agentId && e.reason === 'answer') await update($, lastAnswer, () => e.answer.trim())
+    if (!e.agentId && e.reason === 'answer') memoryAfterTurn($, memDeps($))
     if (!e.agentId && turnCost > 0) await update($, lastTurn, () => ({ cost: turnCost, ms: e.durationMs ?? 0 }))
     // A landed handoff card stays under the first reply after it, and goes with the next.
     if (!e.agentId) {
@@ -4113,6 +4130,8 @@ export const register: Register = (on, options) => {
   // started; this hook answers it, and the file's text never reaches the model. Both spellings the app may use.
   on('command.run', async ($, e, next) => {
     if (e.command !== 'pilot' && e.command !== 'pilot:pilot') return next(e)
+    const memText = await memoryCommand($, memDeps($), e.args).catch((error: unknown) => `pilot memory: ${String(error).slice(0, 120)}`)
+    if (memText !== null) return { text: memText }
     const wanted = await read($, suggestion)
     const arg = e.args.trim().toLowerCase()
     // /pilot card offer|updating|done|failed: draws that update card with made-up text, to look at it before a publish.

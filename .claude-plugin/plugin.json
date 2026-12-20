@@ -1,6 +1,6 @@
 {
   "name": "pilot",
-  "version": "2.0.9",
+  "version": "2.0.14",
   "description": "Auto effort per prompt, a limit guard, Haiku for the legwork, and one quiet line above the prompt.",
   "homepage": "https://pilot-plugin.vercel.app",
   "repository": "https://github.com/P1tak4s/pilot",
@@ -215,6 +215,26 @@
       "title": "API model (optional)",
       "description": "Model id for the worker. Empty: Claude Code's default for anthropic, gpt-6-luna for openai. For other, the provider's model id.",
       "default": ""
+    },
+    "memory": {
+      "type": "string",
+      "title": "Memory",
+      "description": "on: after 10 quiet minutes Haiku writes what the chat did and left open to ~/.claude/pilot/atmintis/<project>.md, and the next chat of that project starts with its last entries (a few hundred tokens). /pilot prisimink <word> searches, /pilot atlikta <word> closes an item. off: nothing is written or read.",
+      "default": "on",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "memoryModel": {
+      "type": "string",
+      "title": "Memory writer",
+      "description": "haiku: Haiku sums up each chat (one small call per quiet spell). none: only git commits and the first request, no model.",
+      "default": "haiku",
+      "options": [
+        "haiku",
+        "none"
+      ]
     }
   }
 }
