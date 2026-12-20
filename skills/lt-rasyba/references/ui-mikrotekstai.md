@@ -277,7 +277,7 @@ ICU šablonas:
 - Derinys su veiksmažodžiu irgi keičiasi: „Pasirinktas 1 failas“, „Pasirinkti 3 failai“, „Pasirinkta 10 failų“ (other forma dažnai derinama su bevarde gimine) (rekomendacija, pagal gramatiką).
 - Jei ICU nėra, MS išeitis: dvitaškis „Failų: 5“, santrumpa „Liko 3 d.“ (MS 5.5.2).
 - Kintamieji sakinyje: MS 5.5.2 įspėja dėl linksnio („Jūsų {doctype} parengtas“ → „Jūsų dokumentas ({doctype}) parengtas“). Kintamąjį atskirti dvitaškiu, skliaustais ar pažymimuoju žodžiu. Taip pat su vardais: „Sveiki, {vardas}“ vardininkas yra klaida kreipinyje (žr. 4.9).
-- Invly projekte tam yra `ltPlural()` (atminties įrašas), skill'as turėtų siūlyti jį, ne rankinį `if`.
+- Jei projekte jau yra daugiskaitos funkcija (pvz. `ltPlural()`), skill'as turėtų siūlyti ją, ne rankinį `if`.
 
 ---
 

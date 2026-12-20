@@ -176,7 +176,7 @@ RULES = [
     ("title-case", "T", None, "antraštėse didžioji raidė tik pirmo žodžio ir tikrinių vardų"),
 ]
 
-OFF_BY_DEFAULT = {"endash"}  # norma leidžia –, bet kai kurie projektai (Invly) jo nenori
+OFF_BY_DEFAULT = {"endash"}  # norma leidžia –, bet kai kurie projektai jo nenori
 
 HEADING = re.compile(r"^\s*(#{1,6}\s+|<h[1-6][^>]*>)(.+?)(</h[1-6]>)?\s*$", I)
 SMALL = {"ir", "bei", "su", "be", "į", "iš", "per", "už", "ar", "o", "bet", "nuo", "iki", "po", "prie", "dėl", "apie", "kad"}

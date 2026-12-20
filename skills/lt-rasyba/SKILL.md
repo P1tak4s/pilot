@@ -24,7 +24,7 @@ Antra klaida matoma tik svetainėse: **angliškas reklaminio puslapio žanras li
 
 Eiliškumas, kai taisyklės kertasi:
 
-1. **Projekto taisyklės.** Projekto šaknyje ieškok `.lt-rasyba.json`, `CLAUDE.md` ir atminties įrašų apie tekstą. Pavyzdys: Invly daugiskaitą daro per `ltPlural()` ir brūkšnio nevartoja net intervalams. Projekto sprendimas nugali numatytąjį, bet jei jis pažeidžia VLKK normą, vieną kartą apie tai pasakyk ir daryk, kaip nuspręsta.
+1. **Projekto taisyklės.** Projekto šaknyje ieškok `.lt-rasyba.json`, `CLAUDE.md` ir atminties įrašų apie tekstą. Pavyzdys: projektas daugiskaitą daro per `ltPlural()` ir brūkšnio nevartoja net intervalams. Projekto sprendimas nugali numatytąjį, bet jei jis pažeidžia VLKK normą, vieną kartą apie tai pasakyk ir daryk, kaip nuspręsta.
 2. **VLKK norma** ([NORMA]): Kalbos klaidų sąrašas, rašybos ir skyrybos taisyklės. Tai klaidos, ne skonio dalykas.
 3. **Stilius** ([STILIUS], [PRAKTIKA]): Linkevičienė, EK „Rašykime aiškiai ir glaustai“, MII lokalizavimo patarimai, korpusas. Taikyk, kai tekstas tampa trumpesnis ir aiškesnis, o prasmė nepasikeičia.
 
