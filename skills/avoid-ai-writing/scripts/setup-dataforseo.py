@@ -52,8 +52,8 @@ def add_to_settings(login, password):
     print("   arba: /mcp restart (jei veikia)")
     print()
     print("🧪 Patikrink ar veikia:")
-    print("   /seo-lt revmotors.lt")
-    print("   arba tiesiog paklausk: 'kokia revmotors.lt pozicija paieškoje?'")
+    print("   /seo-lt pavyzdys.lt")
+    print("   arba tiesiog paklausk: 'kokia pavyzdys.lt pozicija paieškoje?'")
 
 def test_connection(login, password):
     """Patikrina ar API raktai teisingi."""

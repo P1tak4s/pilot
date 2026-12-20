@@ -3,7 +3,7 @@ Sugeneruok JSON-LD schema.org structured data lietuviškam verslui. Įdiek tiesi
 ## Argumentai
 
 ```
-/schema-lt https://revmotors.lt       → analizuoja svetainę, generuoja schema
+/schema-lt https://pavyzdys.lt       → analizuoja svetainę, generuoja schema
 /schema-lt                            → analizuoja projektą iš failų
 /schema-lt lokalBusiness              → generuoja tik LocalBusiness schema
 /schema-lt faq                        → generuoja tik FAQPage schema

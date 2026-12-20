@@ -161,7 +161,7 @@ Leistinas tik ekspresyviose antraštėse arba citatose.
 ## Kabutės (citatos ir pavadinimai)
 
 Simboliniai pavadinimai - **kabutėse „..."**:
-- `UAB „Revmotors"`
+- `UAB „Pavyzdys"`
 - `parduotuvė „Maxima"`
 - `programa „Buhalteris Pro"`
 
@@ -188,7 +188,7 @@ Tiesioginė citata - **kabutėse su autoriaus žodžiais**:
 |---|---|---|
 | `Kaina - 50 €` | `Kaina – 50 €` | Em brūkšnys ≠ brūkšnys |
 | `Siūlome pvz. diagnostiką` | `Siūlome, pvz., diagnostiką` | Įterpinys su kableliais |
-| `"Revmotors"` | `„Revmotors"` | Lietuviškos kabutės |
+| `"Pavyzdys"` | `„Pavyzdys"` | Lietuviškos kabutės |
 | Bullet: `Greitas aptarnavimas;` + `Aiškios kainos.` | Viena forma | Mišri skyryba |
 | `Be abejo rezultatai geri` | `Be abejo, rezultatai geri.` | Kablelis po įterpinio |
 | `Diagnostika greita ir tiksli kainuoja 30 €` | `Diagnostika – greita ir tiksli – kainuoja 30 €` | Įspraudas su brūkšniais |

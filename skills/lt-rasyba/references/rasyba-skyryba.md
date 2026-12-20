@@ -22,7 +22,7 @@ TAR identifikacinių numerių gauti nepavyko: e-seimas.lrs.lt grąžina Cloudfla
 | 1 | `Greitai (U+2014) patikimai` | `Greitai – patikimai` | Skyrybos brūkšnys yra pusilgis „–“ su tarpais; ilgasis „(U+2014)“ lietuvių tekste nevartojamas (K 16099, K 4929) |
 | 2 | `Kaina - 50 €` | `Kaina 50 €` arba `Kaina – 50 €` | Brūkšnelis „-“ nėra skyrybos ženklas (R 11.1, 11.2); po „Kaina“ ženklo nereikia, brūkšnys leidžiamas (K 4236) |
 | 3 | `9 - 18 val.`, `2020-2024 m.` | `9–18 val.`, `2020–2024 m.` | Ribų brūkšnys be tarpų (R 11.2.1) |
-| 4 | `"Revmotors"`, `„Revmotors"`, `“Revmotors”` | `„Revmotors“` | Kabutės „ (U+201E) ir “ (U+201C) (S 2, R 11.5) |
+| 4 | `"Pavyzdys"`, `„Pavyzdys"`, `“Pavyzdys”` | `„Pavyzdys“` | Kabutės „ (U+201E) ir “ (U+201C) (S 2, R 11.5) |
 | 5 | `€10`, `10€`, `10 EUR.` | `10 €`, `10 Eur`, `10 EUR` | Po skaičiaus, su tarpu, be taško (K 857, K 9851, R 1.4) |
 | 6 | `20%` | `20 %` arba `20 proc.` | R 1.4, K 7369 |
 | 7 | `10.50 €`, `1,000 klientų` | `10,50 €`, `1 000 klientų` | Dešimtainis kablelis, tūkstančiai skiriami tarpu (R 11.6.4–11.6.5) |
@@ -70,9 +70,9 @@ TAR identifikacinių numerių gauti nepavyko: e-seimas.lrs.lt grąžina Cloudfla
 ## 3. Kabutės
 
 - **[P] Forma „...“**: atidaromosios apačioje (U+201E), uždaromosios viršuje (U+201C, „66“). Angliškos “...”, tiesios "..." ir „...” (U+201D) yra klaida (S 2; R 11.5; K 3501). Klaviatūroje: Alt+0132 / Alt+0147.
-- **Kabutėse rašomi simboliniai pavadinimai** (įmonių, prekių, programų, paslaugų, renginių): `UAB „Revmotors“`, `programėlė „Messenger“`, `platforma „Gmail“`, `automobilis „Toyota Avensis“` (R 8.2.2.1, 8.10.2, 8.11.1). Užsienio pavadinimai rašomi originalo forma ir didžiosiomis raidėmis kaip originale (R 8.10.2 kom. 7).
+- **Kabutėse rašomi simboliniai pavadinimai** (įmonių, prekių, programų, paslaugų, renginių): `UAB „Pavyzdys“`, `programėlė „Messenger“`, `platforma „Gmail“`, `automobilis „Toyota Avensis“` (R 8.2.2.1, 8.10.2, 8.11.1). Užsienio pavadinimai rašomi originalo forma ir didžiosiomis raidėmis kaip originale (R 8.10.2 kom. 7).
 - **Tiesioginės reikšmės pavadinimai be kabučių**: `Vilniaus universitetas`, `Lietuvos bankas` (R 8.2.1).
-- **[G] Be kabučių galima**, kai pavadinimas išskirtas kitu šriftu, iškaboje, logotipe, kai nėra rišlaus teksto (R 8.2.2.1 kom. 2–3; R 8.11.1 kom. 1). UI etiketėje `Revmotors` be kabučių tinka; rišliame sakinyje: „Užsakymą vykdo UAB „Revmotors“.“
+- **[G] Be kabučių galima**, kai pavadinimas išskirtas kitu šriftu, iškaboje, logotipe, kai nėra rišlaus teksto (R 8.2.2.1 kom. 2–3; R 8.11.1 kom. 1). UI etiketėje `Pavyzdys` be kabučių tinka; rišliame sakinyje: „Užsakymą vykdo UAB „Pavyzdys“.“
 - **Antraštiniai pavadinimai be teksto** (knygos viršelyje, straipsnio antraštėje) kabučių neturi; sakinyje su gimininiu žodžiu turi (R 7.1; K 10268).
 - **Svetainių adresai be kabučių**, paprastai pasviruoju šriftu: `delfi.lt`, `15min.lt` (R 8.11.3). VLKK 2023 m. protokolinis nutarimas PN-9 dėl domenų vardų rekomendacijos: nurodytas VLKK puslapyje, turinio netikrinau.
 - **Linksniavimas**: lietuviškas pavadinimas su gimininiu žodžiu nelinksniuojamas (`bendrovės „Bitė“`), be gimininio žodžio linksniuojamas (`„Bitės“ paslaugos`); užsienio pavadinimą be gimininio žodžio rekomenduojama linksniuoti (`„Maximai“ reikia`) (R 8.11.2 kom. 1, 3).
@@ -292,7 +292,7 @@ VLKK taisyklėse mygtukai, formos laukai, klaidų pranešimai ir meta žymos ats
 ### vlkk-grammar-rules.md
 
 1. **Antraštė „VLKK Lietuvių kalbos rašybos taisyklės (2022)“, šaltinis `Rašyba_2022.pdf`** → tai leidinys, patvirtintas 2022-01-06 nutarimu N-1 (190), bet 2022-05-26 pakeistas N-4 (193); `Rašyba_2022.pdf` yra versija be pakeitimų. Aktuali: `vlkk.lt/media/public/Lietuviu_kalbos_rasyba.pdf` (VLKK „Apie rašybą“).
-2. **Visos uždaromosios kabutės yra ASCII `"`** (`„Skonis"`, `UAB „Revmotors"`), o ženklų lentelėje nurodyta „Uždaromosios viršuje: "“ → turi būti `“` (U+201C) (S 2; R 11.5; K 3501). Failas moko klaidingo ženklo.
+2. **Visos uždaromosios kabutės yra ASCII `"`** (`„Skonis"`, `UAB „Pavyzdys"`), o ženklų lentelėje nurodyta „Uždaromosios viršuje: "“ → turi būti `“` (U+201C) (S 2; R 11.5; K 3501). Failas moko klaidingo ženklo.
 3. **„AI KLAIDA – em brūkšnys (-) nenaudojamas“, lentelėje „`-` (em dash)“** → `-` yra brūkšnelis (hyphen), ilgasis brūkšnys yra `(U+2014)`. Terminai sumaišyti (R 11.1, 11.2; K 16099).
 4. **„Tautybės kaip būdvardžiai: lietuviška, vokiška (bet lietuvis, vokietis – iš didžiosios)“** → neteisinga: tautovardžiai rašomi mažąja, `lietuvis`, `vokietis` (R 8.1.2.3 kom. 6).
 5. **„Transkribuojami: Džordžas, Viljamas, Pjeras“** kaip bendra taisyklė → neteisinga svetainėms: dalykiniuose, reklaminiuose, informaciniuose tekstuose rašomos autentiškos asmenvardžių formos; transkribuojama laisvesniuose (grožiniuose, vaikams skirtuose) tekstuose (R 9.2.1 a–b).
@@ -317,7 +317,7 @@ VLKK taisyklėse mygtukai, formos laukai, klaidų pranešimai ir meta žymos ats
 2. **„`t. y.,` – `Garantija, t. y., nemokamas taisymas, galioja metus.`“** → po `t. y.` kablelio nėra: `Garantija, t. y. nemokamas taisymas, galioja metus.` (S 4.2 pvz.: `Penktadienį, tai yra rytoj, ...`; S 4.8 leidžia tik dvitaškį prieš išvardijimą).
 3. **„AI klaida: nerašo kablelio po pvz., t. y., beje – tai klaida“** → po `pvz.` kablelis pasirenkamas (S 4.2 pastaba), po `t. y.` kablelio nėra (S 4.2); tik `beje` yra įterpinys ir skiriamas (K 1850, K 8893).
 4. **„`Girdėti, kad situacija keičiasi.`“ kaip įterpinio pavyzdys** → čia `girdėti` yra pagrindinio sakinio tarinys, kablelis rašomas prieš šalutinį dėmenį su `kad` (S 11.1). Įterpinys būtų `Jis, girdėti, išvažiavo.`
-5. **Visos uždaromosios kabutės ASCII `"`** (`„Revmotors"`, `„..."`) → `“` (S 2).
+5. **Visos uždaromosios kabutės ASCII `"`** (`„Pavyzdys"`, `„..."`) → `“` (S 2).
 6. **`„Automobilis buvo sutvarkytas per dieną," – sako Tomas`** → kablelis rašomas po uždaromųjų kabučių: `„... per dieną“, – sako Tomas.` (S 15.7).
 7. **„Brūkšnys vietoje yra“ kaip taisyklė ir lentelėje „`Mūsų tikslas yra kokybė` → `Mūsų tikslas – kokybė`“** → S 10 brūkšnį praleistai jungčiai rašo skliaustuose `(–)`, tai pasirenkama; `yra` nėra klaida. Kainai VLKK teikia `Kaina 2 Eur` be ženklo, brūkšnį tik toleruoja (K 4236).
 8. **„`Susisiekite, ir mes jums padėsime.` (ne kreipinys, bet jungtukas – kablio nereikia iki „ir“)“** → painu: prieš vieną `ir` tarp sujungiamojo sakinio dėmenų kablelis pasirenkamas (S 12.3), abu variantai taisyklingi.

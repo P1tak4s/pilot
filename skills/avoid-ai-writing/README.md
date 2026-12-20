@@ -52,13 +52,13 @@ cp ~/.claude/skills/avoid-ai-writing/commands/*.md ~/.claude/commands/
 ```
 /rašyk-puslapį automobilių servisas Vilniuje, pagrindinis puslapis
 
-/seo-lt https://revmotors.lt
+/seo-lt https://pavyzdys.lt
 
 /polish-lt
 
-/schema-lt https://revmotors.lt
+/schema-lt https://pavyzdys.lt
 
-/konkurentai-lt https://revmotors.lt vs https://competitor.lt
+/konkurentai-lt https://pavyzdys.lt vs https://competitor.lt
 ```
 
 ---

@@ -3,9 +3,9 @@ Analizuok konkurentų svetainių copy ir SEO. Rask ką jie daro gerai, ką bloga
 ## Argumentai
 
 ```
-/konkurentai-lt https://revmotors.lt vs https://autoservisas.lt https://servisas2.lt
+/konkurentai-lt https://pavyzdys.lt vs https://autoservisas.lt https://servisas2.lt
 /konkurentai-lt automobilių servisas Vilniuje   → randa TOP konkurentus pats
-/konkurentai-lt https://revmotors.lt            → analizuoja tik konkurentus (randa iš SERP)
+/konkurentai-lt https://pavyzdys.lt            → analizuoja tik konkurentus (randa iš SERP)
 ```
 
 ---
@@ -78,7 +78,7 @@ Ištrauk konkrečius title/H1/CTA pavyzdžius ir palygink:
 ```
 ━━━ TITLE TAGS ━━━
 
-TAVO:      "RevMotors - Automobilių servisas"
+TAVO:      "Pavyzdys - Automobilių servisas"
 Konk. 1:   "Autoservisas Vilniuje - Greitas remontas | Autofix"
 Konk. 2:   "Automobilių remonto paslaugos Vilniuje nuo 2005 metų"
 Konk. 3:   "Vilniaus autoservisas - patikimas, greitas, nebrangus"

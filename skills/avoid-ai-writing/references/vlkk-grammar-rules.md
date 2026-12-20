@@ -142,7 +142,7 @@ Reiškiant pagarbą adresatui leidžiama rašyti iš didžiosios:
 ### Įmonių, paslaugų pavadinimai
 
 **Simboliniai pavadinimai** - rašomi **kabutėse** ir iš didžiosios:
-- kavinė „Skonis", UAB „Revmotors", parduotuvė „Maxima"
+- kavinė „Skonis", UAB „Pavyzdys", parduotuvė „Maxima"
 - socialinis projektas „Draugiškas miestas"
 
 **Tiesioginės reikšmės pavadinimai** (su gimininiu žodžiu):
@@ -151,7 +151,7 @@ Reiškiant pagarbą adresatui leidžiama rašyti iš didžiosios:
 - Vilniaus miesto savivaldybė
 
 **Interneto svetainių adresai** - be kabutių:
-- revmotors.lt, vlkk.lt, google.com
+- pavyzdys.lt, vlkk.lt, google.com
 
 ### Mėnesių ir savaitės dienų rašyba
 - Mažosiomis: `sausio 5 d.`, `penktadienis`
@@ -265,7 +265,7 @@ Santrumpos po kurių eina taškas - sakinio pabaigoje rašomas tik vienas taška
 **Teisingos: „..." (NE "...", NE '...')**
 - Atidaromosios žemiau: „
 - Uždaromosios viršuje: "
-- Pvz.: `paslaugų „Greitas pristatymas"`, `UAB „Revmotors"`
+- Pvz.: `paslaugų „Greitas pristatymas"`, `UAB „Pavyzdys"`
 
 **AI klaida:** naudoja angliškus kabutes `"..."` - tai klaida.
 
@@ -279,7 +279,7 @@ Santrumpos po kurių eina taškas - sakinio pabaigoje rašomas tik vienas taška
 ### El. paštas ir internetas
 - `el. paštas` arba `e. paštas` (NE `e-paštas`)
 - `el. valdžia`, `e. verslas` (NE `e-valdžia`, `e-verslas`)
-- Svetainės adresas be kabutių: `revmotors.lt`
+- Svetainės adresas be kabutių: `pavyzdys.lt`
 
 ---
 

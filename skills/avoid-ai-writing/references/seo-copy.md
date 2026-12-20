@@ -17,14 +17,14 @@ arba
 ```
 
 **Pavyzdžiai:**
-- `Automobilių servisas Vilniuje | RevMotors` (43 simboliai ✅)
+- `Automobilių servisas Vilniuje | Pavyzdys` (43 simboliai ✅)
 - `Variklio remontas Kaune - greitas servisas` (42 ✅)
 - `Buhalterinės paslaugos verslui | AccountPro` (44 ✅)
 
 **Klaidos:**
 - ❌ `Automobilių remonto ir techninio aptarnavimo bei diagnostikos profesionalios paslaugos Vilniuje` (per ilgas)
 - ❌ `Pagrindinis puslapis` (beprasmis)
-- ❌ `RevMotors - Automobilių servisas - Vilnius - Remontas` (per daug brūkšnių)
+- ❌ `Pavyzdys - Automobilių servisas - Vilnius - Remontas` (per daug brūkšnių)
 
 ---
 
@@ -88,11 +88,11 @@ arba
 - Trumpi ir aiškūs
 
 **Pavyzdžiai:**
-- ✅ `revmotors.lt/paslaugos`
-- ✅ `revmotors.lt/variklio-remontas`
-- ✅ `revmotors.lt/kontaktai`
-- ❌ `revmotors.lt/page?id=123`
-- ❌ `revmotors.lt/automobiliu-remonto-ir-techninio-aptarnavimo-paslaugos`
+- ✅ `pavyzdys.lt/paslaugos`
+- ✅ `pavyzdys.lt/variklio-remontas`
+- ✅ `pavyzdys.lt/kontaktai`
+- ❌ `pavyzdys.lt/page?id=123`
+- ❌ `pavyzdys.lt/automobiliu-remonto-ir-techninio-aptarnavimo-paslaugos`
 
 ---
 
@@ -134,7 +134,7 @@ interneto svetainių kūrimas Klaipėdoje
 ## Lietuviški SEO copy pavyzdžiai
 
 ### Servisas / meistras
-**Title:** `Automobilių servisas Vilniuje | RevMotors`
+**Title:** `Automobilių servisas Vilniuje | Pavyzdys`
 **H1:** `Automobilių servisas Vilniuje`
 **Meta:** `Remontuojame per dieną. Diagnostika 30 €, variklio remontas nuo 150 €. Dirbame I–VI. Registruokitės telefonu arba internetu.`
 
@@ -164,4 +164,4 @@ interneto svetainių kūrimas Klaipėdoje
 - ❌ `img001.jpg`
 - ❌ `nuotrauka`
 - ✅ `automobilių servisas vilniuje variklio remontas`
-- ✅ `revmotors dirbtuvė vilniuje`
+- ✅ `pavyzdys dirbtuvė vilniuje`

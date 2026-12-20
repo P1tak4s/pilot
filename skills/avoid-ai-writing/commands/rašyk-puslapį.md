@@ -49,7 +49,7 @@ Po rašymo patikrink:
 
 Išvestis:
 ```
-Title tag: Automobilių servisas Vilniuje | RevMotors
+Title tag: Automobilių servisas Vilniuje | Pavyzdys
 Meta: Remontuojame per dieną. Diagnostika 30 €, variklio remontas nuo 150 €. Registruokitės dabar.
 URL: /
 

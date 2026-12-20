@@ -35,8 +35,8 @@ SEO + AI SEO auditas lietuviškoms svetainėms. VISADA pradėk nuo plano - parod
 ## Argumentai
 
 ```
-/seo-lt https://revmotors.lt          → tikrina live svetainę
-/seo-lt https://revmotors.lt/paslauga → tikrina konkretų puslapį
+/seo-lt https://pavyzdys.lt          → tikrina live svetainę
+/seo-lt https://pavyzdys.lt/paslauga → tikrina konkretų puslapį
 /seo-lt                               → tikrina projektą iš failų
 ```
 
@@ -379,7 +379,7 @@ BENDRAS ĮVERTINIMAS: [●●●●○] 4/5
 ─────────────────────────────────────
 Puslapis:     /paslaugos
 Dabartinis:   "Profesionalios automobilių remonto ir techninio aptarnavimo..."
-Siūlomas:     "Automobilių servisas Vilniuje | RevMotors"
+Siūlomas:     "Automobilių servisas Vilniuje | Pavyzdys"
 Priežastis:   Title tag per ilgas (87 simboliai > 60), AI stilius
 Prioritetas:  AUKŠTAS - tiesiogiai veikia CTR Google paieškoje
 ```

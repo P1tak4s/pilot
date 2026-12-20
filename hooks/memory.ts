@@ -154,6 +154,15 @@ export const asNotes = (text: string) =>
 /** Text from git (branch, commit subjects) made inert: no tags, no 🔔, no heading that would start a new entry. */
 export const inert = (text: string) => text.replace(/[<>]/g, '').replace(/🔔/g, '').replace(/^#+\s*/gm, '')
 
+/** Secret shapes (API keys, bearer tokens, password=..., long hex or base64 runs) replaced before anything is written. */
+export const redact = (text: string) =>
+  text
+    .replace(/\b(sk|pk|rk|ghp|gho|github_pat|xox[abp]|AKIA|dl|re|whsec)[-_][A-Za-z0-9_-]{8,}/g, '[secret]')
+    .replace(/\b(token|password|passwd|pwd|secret|api[-_]?key)\s*[:=]\s*\S+/gi, '$1 [secret]')
+    .replace(/\bbearer\s+\S+/gi, 'Bearer [secret]')
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+/g, '[secret]')
+    .replace(/\b[A-Fa-f0-9]{32,}\b|\b[A-Za-z0-9+/_-]{40,}={0,2}/g, '[secret]')
+
 /** How many of the person's own messages there are (tool results ride in user messages too, without text). */
 export const promptCount = (messages: readonly { role: string; text: string }[]) =>
   messages.filter(m => m.role === 'user' && m.text.trim()).length
@@ -264,14 +273,15 @@ export async function memoryFlush($: EngineInterface, deps: MemoryDeps, given?: 
       const first = fresh.find(m => m.role === 'user' && m.text.trim())?.text.trim().replace(/\s+/g, ' ').slice(0, 100)
       if (first) body = [kept.text, `- ${first}`].filter(Boolean).join('\n')
     }
-    body = body.replace(/^#+\s*/gm, '')
+    body = redact(body.replace(/^#+\s*/gm, ''))
     if (!body && !commits) return
     const date = new Date().toISOString().slice(0, 16).replace('T', ' ')
-    const entry = [entryHead(date, branch, sid), body, commits ? `Commits:\n${inert(commits).split('\n').map(c => `  ${c}`).join('\n')}` : '']
+    const entry = [entryHead(date, branch, sid), body, commits ? `Commits:\n${redact(inert(commits)).split('\n').map(c => `  ${c.slice(0, 100)}`).join('\n')}` : '']
       .filter(Boolean)
       .join('\n')
-    await $.process.run(['mkdir', '-p', w.dir], { timeoutMs: 5000 })
+    await $.process.run(['mkdir', '-p', '-m', '700', w.dir], { timeoutMs: 5000 })
     await $.fs.write(w.file, upsertEntry(await readText($, w.file), sid, entry))
+    await $.process.run(['chmod', '600', w.file], { timeoutMs: 5000 }).catch(() => null)
     await $.store.set(`memory:${sid}`, { done: messages.length, text: body })
   } finally {
     writing = false

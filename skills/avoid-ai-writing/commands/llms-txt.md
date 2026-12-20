@@ -12,7 +12,7 @@ AI sistemos jį skaito norėdamos suprasti: kas esi, ką darai, kokie svarbiausi
 ## Argumentai
 
 ```
-/llms-txt https://revmotors.lt    → analizuoja svetainę, generuoja llms.txt
+/llms-txt https://pavyzdys.lt    → analizuoja svetainę, generuoja llms.txt
 /llms-txt                         → analizuoja projektą iš failų
 ```
 
@@ -124,7 +124,7 @@ Sukurk `app/llms.txt/route.ts`:
 
 ```typescript
 export async function GET() {
-  const content = `# RevMotors
+  const content = `# Pavyzdys
 
 > Automobilių servisas Vilniuje nuo 2010 m. Remontuojame per dieną.
 

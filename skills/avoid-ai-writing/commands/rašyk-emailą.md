@@ -12,7 +12,7 @@ Parašyk lietuvišką el. laišką verslui. Transakcinis (patvirtinimas, sąskai
 ## Argumentai
 
 ```
-/rašyk-emailą užsakymo patvirtinimas, RevMotors, automobilių servisas
+/rašyk-emailą užsakymo patvirtinimas, Pavyzdys, automobilių servisas
 /rašyk-emailą akcija -20% padangoms, klientų sąrašas
 /rašyk-emailą priminti klientą kad ateis laikas techninei apžiūrai
 /rašyk-emailą sąskaita klientui Jonui Jonaičiui, 150€
@@ -49,7 +49,7 @@ Parašyk lietuvišką el. laišką verslui. Transakcinis (patvirtinimas, sąskai
 
 ```
 TEMA: [Aiški, konkreti - ne AI šablonas]
-     Gera: "Jūsų automobilis paruoštas - RevMotors"
+     Gera: "Jūsų automobilis paruoštas - Pavyzdys"
      Gera: "Primename: diagnostika rytoj 10:00"
      Bloga: "Svarbi informacija dėl Jūsų užsakymo"
 
@@ -70,7 +70,7 @@ TURINYS:
 
 [Pabaiga:]
   "Kilus klausimų - skambinkite +370 XXX XXXXX"
-  "Ačiū, [Vardas] iš RevMotors"
+  "Ačiū, [Vardas] iš Pavyzdys"
 ```
 
 ### Rinkodaros el. laiškas
@@ -155,7 +155,7 @@ Skaitymo laikas: ~[X] sek.
 ## Lietuviški el. pašto šablonai - pavyzdžiai
 
 ### Užsakymo patvirtinimas
-**Tema:** Diagnostika patvirtinta - penktadienis 10:00 | RevMotors
+**Tema:** Diagnostika patvirtinta - penktadienis 10:00 | Pavyzdys
 **Turinys:**
 Sveiki, Jonai.
 
@@ -170,7 +170,7 @@ Automobilis bus paruoštas per 1-2 val. Skambinsime kai bus gatava.
 Kilus klausimų: +370 600 00000
 
 Iki ryto,
-Marius iš RevMotors
+Marius iš Pavyzdys
 
 ---
 
@@ -187,7 +187,7 @@ Vietos ribotos - šeštadienis ir sekmadienis.
 
 [Registruotis →]
 
-RevMotors, Gedimino pr. 1, Vilnius | +370 600 00000
+Pavyzdys, Gedimino pr. 1, Vilnius | +370 600 00000
 
 ---
 
