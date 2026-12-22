@@ -1,6 +1,6 @@
 {
   "name": "pilot",
-  "version": "2.0.15",
+  "version": "2.0.18",
   "description": "Auto effort per prompt, a limit guard, Haiku for the legwork, and one quiet line above the prompt.",
   "homepage": "https://pilot-plugin.vercel.app",
   "repository": "https://github.com/P1tak4s/pilot",
@@ -61,6 +61,20 @@
       "description": "Auto never picks a lower effort than this.",
       "default": "low",
       "options": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "planEffort": {
+      "type": "string",
+      "title": "Never below in plan mode",
+      "description": "While Claude Code is in plan mode, Auto never picks a lower effort than this (Never above, Save and the limit guard still hold). off: plan mode changes nothing.",
+      "default": "medium",
+      "options": [
+        "off",
         "low",
         "medium",
         "high",

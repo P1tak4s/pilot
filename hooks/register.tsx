@@ -1,13 +1,14 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, ModelForkResult, Register, RenderInput } from 'claude-code'
+import type { AgentStatus, EngineInterface, ModelForkResult, Register, RenderInput } from 'claude-code'
 
 import type { AgentRec, Effort, HandoffAfter, HandoffChoice, ModelKey, Pick, SettingsDraft, Spent } from '../types'
 import { agentsPane, demoAgents, demoFiles, demoSteps, importsOf, relPath, toolLine, touchOf, withTouch, withWaits } from './agents'
 import { ART_COLUMNS, ART_FRAME_MS, ART_MIN_WIDTH, ART_ROWS, type ArtKind, artFrame, MOVING } from './art'
 import { MARK_SVG } from './brand-mark'
 import { accent, setLight, setTheme, themedEls, type ThemeName, THEMES, tintHex } from './theme'
-import { GUIDE_PROMPT } from './guide'
-import { apiGuideBlock, apiWorkerCall, canFallback, configureApiWorker, isFallbackOn, loadApiFile, noteChatMode, readFallback, setFallback, startApiWorker } from './apiWorker'
+import { GUIDE_PROMPT, modelGuide } from './guide'
+import { namedEffort, ownWords } from './words'
+import { apiGuideBlock, apiWorkerCall, canFallback, configureApiWorker, isFallbackOn, isPlanning, loadApiFile, noteChatMode, readFallback, setFallback, startApiWorker } from './apiWorker'
 import { configureMemory, memoryAfterTurn, memoryCommand, memoryContext, type MemoryDeps, memoryFlush, noteChatStart } from './memory'
 import { PILL_H, stepsFromTodos, thinkingSvg, THINK_W, withTaskCreated, withTaskUpdated } from './progress'
 
@@ -25,7 +26,8 @@ export const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 const WEIGHT = { input: 1, write: 1.25, read: 0.1, out: 5 }
 // Changing effort between two requests keeps the prompt cache on these models only. On Fable 5.1 and older Opus
 // the next request rewrote 56-100% of the cache (measured), which costs more than any effort can save.
-export const cacheSafe = (modelId: string) => /(opus|sonnet)-5-5/.test(modelId)
+// Opus 5.6 and Sonnet 5.6 measured 2026-12-22 on a 37-44k token chat: low, high, medium in turn rewrote 16 tokens each.
+export const cacheSafe = (modelId: string) => /(opus|sonnet)-5-[56](?!\d)/.test(modelId)
 // The accent the effort in the footer is written in: the brand violet, or Claude orange when the theme says so.
 let ACCENT = accent()
 /** Takes the theme the settings name; the accent and every drawing follow it. */
@@ -409,9 +411,9 @@ async function recentContext($: EngineInterface): Promise<string> {
 
 /** The context text from the conversation so far: the last user message, short, and the assistant's last reply's end. */
 export function contextFrom(messages: readonly { role: string; text: string }[]): string {
-  const lastUser = [...messages].reverse().find(m => m.role === 'user')
+  const lastUser = [...messages].reverse().find(m => m.role === 'user' && ownWords(m.text))
   const lastAssistant = lastAssistantText(messages)
-  return [lastUser ? `user: ${lastUser.text.slice(0, 400)}` : '', lastAssistant ? `assistant: ${lastAssistant.slice(-2000)}` : '']
+  return [lastUser ? `user: ${ownWords(lastUser.text).slice(0, 400)}` : '', lastAssistant ? `assistant: ${lastAssistant.slice(-2000)}` : '']
     .filter(Boolean)
     .join('\n')
 }
@@ -456,24 +458,6 @@ async function typedSkill($: EngineInterface, text: string): Promise<{ name: str
   const found = (await $.command.list().catch(() => [])).find(c => c.name === name)
   if (!found || !['user', 'plugin', 'mcp'].includes(found.source) || found.plugin === 'pilot') return undefined
   return { name, description: found.description ?? '' }
-}
-
-const LEVEL_WORD = '(low|medium|high|xhigh|x-high|extra[- ]high|max|maximum)'
-const NAMED_LEVEL = new RegExp(`\\b${LEVEL_WORD}\\s+effort\\b|\\beffort(?:\\s+level)?\\s*(?:[:=]|to|at|of|on)?\\s*${LEVEL_WORD}\\b|\\bxhigh\\b`, 'gi')
-const LEVEL_OF: Record<string, Effort> = { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', 'x-high': 'xhigh', 'extra high': 'xhigh', 'extra-high': 'xhigh', max: 'max', maximum: 'max' }
-
-/**
- * The level a prompt asks for by name ("max effort", "effort: high", "xhigh"), or nothing. The word effort must sit
- * beside the level, so "a medium sized image" names nothing, and "don't use max effort" is a no. A named level runs
- * without the judge: effort-auto found Haiku also calls prompts that only describe hard work "named".
- */
-export function namedEffort(text: string): Effort | undefined {
-  for (const m of text.matchAll(NAMED_LEVEL)) {
-    const before = text.slice(Math.max(0, m.index - 20), m.index).toLowerCase()
-    if (/\b(not|no|don'?t|never|without|instead of)\b/.test(before)) continue
-    return LEVEL_OF[(m[1] ?? m[2] ?? 'xhigh').toLowerCase().replace(/\s+/, ' ')]
-  }
-  return undefined
 }
 
 /** A short follow-up such as "go", "ok", "yes", "continue": two words and a dozen characters at most. */
@@ -610,6 +594,8 @@ export type JudgeConfig = {
   floor: Effort
   /** Auto never goes above this effort. */
   ceiling: Effort
+  /** In plan mode Auto never goes below this effort; off: the usual floor. */
+  planEffort: Effort | 'off'
   /** What the person switched off: the footer's handoff button and any of the alert bands. */
   hide: Hideable[]
   /** The swamp band shows once the context fills this share of the window, in percent. */
@@ -648,6 +634,7 @@ let config: JudgeConfig = {
   bias: 0,
   floor: 'low',
   ceiling: 'max',
+  planEffort: 'medium',
   hide: ['reason'],
   swampAt: 70,
   layout: 'default',
@@ -672,6 +659,7 @@ export function readConfig(options: unknown): JudgeConfig {
     bias: Math.max(-2, Math.min(2, Math.round(Number(str(o.effortBias)) || 0))),
     floor: EFFORTS.includes(str(o.effortFloor) as Effort) ? (str(o.effortFloor) as Effort) : 'low',
     ceiling: EFFORTS.includes(str(o.effortCeiling) as Effort) ? (str(o.effortCeiling) as Effort) : 'max',
+    planEffort: (['off', ...EFFORTS] as const).find(p => p === str(o.planEffort)) ?? 'medium',
     swampAt: SWAMP_STEPS.includes(Number(str(o.swampAt)) as (typeof SWAMP_STEPS)[number]) ? Number(str(o.swampAt)) : 70,
     layout: str(o.layout) === 'minimal' ? 'minimal' : 'default',
     compactWith: str(o.compactWith) === 'session' ? 'session' : 'haiku',
@@ -828,9 +816,9 @@ Reply with JSON only: {"handoff":"reason of at most 8 words, in the person's lan
 
 /** What the handoff check reads: the chat's purpose, a trail of the person's messages, the last reply's end. */
 export function handoffEvidence(messages: readonly { role: string; text: string }[], next: string, percent: number, cold: boolean): string {
-  const asked = messages.filter(m => m.role === 'user' && m.text.trim())
-  const first = asked[0]?.text.slice(0, 500) ?? ''
-  const trail = asked.slice(-8, -1).map(m => `- ${m.text.slice(0, 160).replace(/\s+/g, ' ')}`)
+  const asked = messages.filter(m => m.role === 'user').map(m => ownWords(m.text)).filter(Boolean)
+  const first = asked[0]?.slice(0, 500) ?? ''
+  const trail = asked.slice(-8, -1).map(t => `- ${t.slice(0, 160).replace(/\s+/g, ' ')}`)
   const reply = lastAssistantText(messages).slice(-700)
   return [
     first ? `What the chat was for (first message):\n${first}` : '',
@@ -867,6 +855,8 @@ async function checkHandoff($: EngineInterface, next: string) {
     }
     return
   }
+  // Subagents at work: not a moment to suggest stopping, whatever the chat looks like.
+  if (agentsLive > 0) return
   promptsSinceHandoffCheck++
   if (promptsSinceHandoffCheck < HANDOFF_CHECK_EVERY) return
   promptsSinceHandoffCheck = 0
@@ -1230,7 +1220,7 @@ const COLD_MIN_TOKENS = 400_000
 /** The context's tokens when the cold band is worth showing: the cache is cold, the band not closed, and the chat big
  * enough that rereading it matters. Null otherwise, and while the size is not known yet. */
 async function coldWorth($: EngineInterface): Promise<number | null> {
-  if ((await read($, cacheLeft)) !== 0 || config.hide.includes('cold') || (await read($, isColdHidden))) return null
+  if ((await read($, cacheLeft)) !== 0 || config.hide.includes('cold') || agentsLive > 0 || (await read($, isColdHidden))) return null
   const tokens = lastContext?.tokens
   if (coldForced) return tokens ?? 0
   return tokens !== undefined && tokens >= COLD_MIN_TOKENS ? tokens : null
@@ -1429,6 +1419,25 @@ export function bounded(effort: Effort, floor: Effort, ceiling: Effort): Effort 
   return EFFORTS[Math.max(lo, Math.min(hi, EFFORTS.indexOf(effort)))]
 }
 
+/** The floor for the prompt at hand: in plan mode the plan's own, when that is higher (never past the ceiling). */
+export function planFloor(floor: Effort, ceiling: Effort, planEffort: JudgeConfig['planEffort'], planning: boolean): Effort {
+  if (!planning || planEffort === 'off') return floor
+  const wanted = Math.min(EFFORTS.indexOf(planEffort), EFFORTS.indexOf(ceiling))
+  return EFFORTS[Math.max(EFFORTS.indexOf(floor), wanted)]
+}
+/** Raises Auto's pick to the plan's floor while plan mode is on. Called at the request, not at the prompt: the app says
+ * which mode a prompt was sent in only after the judge has answered. Save mode and the limit guard still cap it. */
+async function raiseForPlan($: EngineInterface) {
+  if (!isPlanning() || !(await read($, isAuto))) return
+  const p = await read($, pick)
+  if (!p || (p.by !== 'jev' && p.by !== 'haiku')) return
+  const wanted = bounded(p.effort, planFloor(config.floor, config.ceiling, config.planEffort, true), config.ceiling)
+  const effort = guarded(capped(wanted, (await read($, saveUntil)) !== null), (await read($, hot))?.percent ?? null)
+  if (EFFORTS.indexOf(effort) <= EFFORTS.indexOf(p.effort)) return
+  void proof($, `plan mode: ${p.effort} -> ${effort}`)
+  await choose($, { ...p, effort, why: 'plan mode' })
+}
+
 /** Save mode caps what Auto picks at medium; a higher pick comes down to it. */
 /** The limit guard: past GUARD_AT percent of a 5-hour or weekly window, Auto stays at High or below without being
  * asked (Save mode, pressed by hand, caps lower: Medium). */
@@ -1455,6 +1464,21 @@ async function setTurnBusy($: EngineInterface, busy: boolean) {
   if (was !== busy) $.ui.invalidate('ui.render')
 }
 
+// Subagents and teammates still at work, from $.agent.list() each second. A background subagent outlives the turn that
+// sent it, and clearing the chat then loses its answer, so a handoff and its advice wait for these too. A workflow's
+// agents and background shells are not in the list and are not waited for.
+let agentsLive = 0
+const LIVE_STATUSES: readonly AgentStatus[] = ['pending', 'running', 'waiting']
+async function checkAgentsLive($: EngineInterface) {
+  const live = (await $.agent.list()).filter(a => LIVE_STATUSES.includes(a.status)).length
+  if (live !== agentsLive) {
+    agentsLive = live
+    $.ui.invalidate('ui.render')
+  }
+}
+/** Not a moment to stop the chat: a turn runs or a subagent is at work. */
+const chatBusy = () => turnBusy() || agentsLive > 0
+
 /** A context share to draw the bars with instead of the real one, from ~/.claude/pilot-preview.json
  * ({"contextPercent": 45}), so how a level looks can be checked on screen without filling a chat. No file, no change. */
 async function previewPercent($: EngineInterface): Promise<number | undefined> {
@@ -1470,8 +1494,30 @@ async function previewPercent($: EngineInterface): Promise<number | undefined> {
   }
 }
 
+/** The window the chat really fills: the compaction window when it is smaller than the model's (autoCompactWindow,
+ * CLAUDE_CODE_AUTO_COMPACT_WINDOW), so a chat that compacts at 350k on a 1M model reads 100% there, not 35%. */
+export function contextAgainst<T extends { tokens?: number; window: number; percent?: number }>(context: T, compactAt: number | undefined): T {
+  if (!compactAt || !context.window || compactAt >= context.window) return context
+  const percent = context.tokens === undefined ? context.percent : Math.min(100, Math.round((context.tokens / compactAt) * 100))
+  return { ...context, window: compactAt, percent }
+}
+// The compaction window, and the model window it was read for: read again when the model's window changes.
+let compactWindow: { model: number; at: number | undefined } | undefined
+async function compactWindowFor($: EngineInterface, context: { tokens?: number; window: number }): Promise<number | undefined> {
+  // Before the first response there is nothing to break down: a later check reads it.
+  if (!context.window || context.tokens === undefined) return undefined
+  if (compactWindow?.model === context.window) return compactWindow.at
+  const usage = await $.session.usage({ breakdown: 'summary' }).catch(() => undefined)
+  // No breakdown (an engine without one) is kept too, so the 15 s check does not ask again each time.
+  const at = usage?.context.breakdown?.rawMaxTokens || undefined
+  compactWindow = { model: context.window, at }
+  void proof($, `context window ${context.window}, compacts at ${at ?? '?'} (${usage?.context.breakdown?.autocompactSource ?? '?'})`)
+  return at
+}
+
 async function checkSwamp($: EngineInterface) {
-  const { context, rateLimits } = await $.session.usage()
+  const { context: measured, rateLimits } = await $.session.usage()
+  const context = contextAgainst(measured, await compactWindowFor($, measured))
   const preview = await previewPercent($)
   const tokens = preview === undefined ? (context.tokens ?? 0) : Math.round(((context.window || 200_000) * preview) / 100)
   // The app may leave the percent out (or give 0) while it has the tokens and the window: work it out then.
@@ -1644,6 +1690,21 @@ export function handoffMessage(handoff: string, after: HandoffAfter, skill?: str
 // The handoff's text once its turn has ended, waiting for the chat to go idle so it can be cleared and resent.
 let handoffText: string | undefined
 let handoffDriving = false
+let handoffWaitSaid = false
+/** Asked for (or written) and not yet carried out: it can still be called off. */
+const handoffWaits = () => (handoffQueued || handoffText !== undefined) && !handoffDriving
+/** Calls off a handoff that still waits, so an agent that never finishes cannot hold it for good. False: none waited. */
+async function cancelHandoff($: EngineInterface): Promise<boolean> {
+  if (!handoffWaits()) return false
+  handoffQueued = false
+  handoffText = undefined
+  handoffWaitSaid = false
+  await update($, handoffStage, () => null)
+  await update($, handoffCard, () => null)
+  $.ui.toast('pilot: handoff called off, nothing was cleared')
+  $.ui.invalidate('ui.render')
+  return true
+}
 
 /** Starts a handoff: asks for it (built-in prompt or the person's own skill); the rest follows when it is written. */
 // A handoff asked for and not begun: begun from the session's timer, where a prompt may be sent (a command or a press
@@ -1675,6 +1736,8 @@ async function lastHandoffChoice($: EngineInterface): Promise<HandoffChoice> {
 
 /** Opens the handoff bar above the prompt: the footer's ⇥ and the swamp band's Handoff. */
 async function openHandoffBar($: EngineInterface) {
+  // Pressed again while it waits: called off.
+  if (await cancelHandoff($)) return
   if ((await read($, handoffStage)) !== null) return
   const choice = await lastHandoffChoice($)
   await update($, handoffPick, () => choice)
@@ -1779,6 +1842,18 @@ async function writeHandoff($: EngineInterface) {
 
 /** Clears the chat and sends the written handoff into it. Runs from the session's timer, when nothing waits on it. */
 export async function finishHandoff($: EngineInterface) {
+  // Written and cleared only once the turn has ended and no subagent is still at work.
+  if (handoffWaits()) {
+    await checkAgentsLive($).catch(() => undefined)
+    if (chatBusy()) {
+      if (agentsLive > 0 && !handoffWaitSaid) {
+        handoffWaitSaid = true
+        $.ui.toast(`pilot: the handoff waits for ${agentsLive} agent${agentsLive === 1 ? '' : 's'} to finish`)
+      }
+      return
+    }
+    handoffWaitSaid = false
+  }
   await writeHandoff($)
   if (handoffText === undefined || handoffDriving) return
   handoffDriving = true
@@ -1847,6 +1922,7 @@ const SETTING_FIELDS = {
   bias: 'effortBias',
   floor: 'effortFloor',
   ceiling: 'effortCeiling',
+  planEffort: 'planEffort',
   handoffAfter: 'handoffAfter',
   handoffSkill: 'handoffSkill',
   hide: 'hide',
@@ -1878,6 +1954,7 @@ async function saveSetting($: EngineInterface, field: keyof typeof SETTING_FIELD
     effortBias: String(config.bias),
     effortFloor: config.floor,
     effortCeiling: config.ceiling,
+    planEffort: config.planEffort,
     handoffAfter: config.handoffAfter,
     handoffSkill: config.handoffSkill,
     hide: config.hide.join(','),
@@ -2617,7 +2694,9 @@ function uninstallButton($: EngineInterface, els: ReturnType<EngineInterface['ui
 function handoffCardTree($: EngineInterface, e: RenderInput<'AssistantMessage'> | RenderInput<'AbovePrompt'>, fresh: HandoffCard, above: unknown, onDismiss?: () => unknown) {
   const { Box, Text, Svg, Button } = themedEls($.ui.resolve(e))
   const by = fresh.full ? 'Full' : 'Quick'
-  const words = {
+  // A handoff that waits for the turn or for subagents says so, and can be called off.
+  const waiting = fresh.kind === 'writing' && handoffWaits() && chatBusy()
+  const words = waiting ? ['✦ Handoff waiting', `Starts when ${agentsLive ? `${agentsLive} agent${agentsLive === 1 ? '' : 's'} finish${agentsLive === 1 ? 'es' : ''}` : 'this turn ends'}.`] : {
     writing: ['✦ Handing off…', `${by} handoff being written. ${fresh.full ? 'Your skill takes a little while.' : 'A few seconds.'}`],
     done: ['✦ Handoff complete', 'Carried on from the last chat. The old one is cleared.'],
     copied: ['✦ Handoff copied', 'Paste it into a new chat. This one stays.'],
@@ -2634,6 +2713,7 @@ function handoffCardTree($: EngineInterface, e: RenderInput<'AssistantMessage'> 
       <Text bold color={landed ? DONE_ACCENT : ACCENT}>{words[0]}</Text>
       <Text dimColor={quiet} wrap="truncate">{words[1]}</Text>
       <Box flexGrow={1} />
+      {waiting ? <Button key="handoff-cancel" variant="secondary" label=" Cancel " onPress={() => cancelHandoff($)} /> : null}
       {onDismiss ? <Button key="card-close" plain dimColor role="dismiss" onPress={onDismiss}>{' ✕ '}</Button> : null}
     </Box>
   )
@@ -2721,6 +2801,7 @@ function startTimers($: EngineInterface, from: 'start' | 'draw') {
   handoffTimer?.cancel()
   handoffTimer = $.clock.every(HANDOFF_POLL_MS, () => {
     void agentWaits($).catch(() => undefined)
+    void checkAgentsLive($).catch(() => undefined)
     if (redrawsOwed > 0) {
       // Drawn since the ask: the band is up to date, so a redraw would only restart its animations.
       if (lastRenderAt > redrawAskedAt + REDRAW_SETTLE_MS) redrawsOwed = 0
@@ -3253,7 +3334,7 @@ async function dashboardBand($: EngineInterface, e: RenderInput<'AbovePrompt'>) 
   const els = themedEls($.ui.resolve(e))
   const { Box, Text, Button } = els
   const v = await snap($)
-  adviceNow = (await read($, handoffAdvice)) ?? null
+  adviceNow = agentsLive > 0 ? null : ((await read($, handoffAdvice)) ?? null)
   await introShows($, 'dash')
   // The first draw since another band stood here.
   const entering = introFresh
@@ -3522,7 +3603,7 @@ async function slimBar($: EngineInterface, e: RenderInput<'AbovePrompt'>) {
   const Svg = 'Svg' in els ? els.Svg : undefined
   const v = await snap($)
   const now = await $.clock.now()
-  adviceNow = (await read($, handoffAdvice)) ?? null
+  adviceNow = agentsLive > 0 ? null : ((await read($, handoffAdvice)) ?? null)
   const working = Boolean(e.props.isWorking) || Boolean(v.judging) || v.compacting
   if (working && workStartedAt === null) workStartedAt = now
   if (!working) workStartedAt = null
@@ -3980,6 +4061,9 @@ export const register: Register = (on, options) => {
     const saved = (await $.store.get('guide').catch(() => null)) as string | null
     const api = apiGuideBlock()
     const blocks = (saved ?? (guideOn ? 'on' : 'off')) === 'on' ? [{ name: 'pilot-guide', text: GUIDE_PROMPT }] : []
+    // What only the chat's own model needs. This runs once per conversation, so a later /model switch never rewrites it.
+    const forModel = blocks.length ? modelGuide((await $.session.model().catch(() => '')) ?? '') : null
+    if (forModel) blocks.push({ name: 'pilot-guide-model', text: forModel })
     // What the last chats of this project left: pilot's memory, a few hundred tokens at most.
     const mem = await memoryContext($, memDeps($)).catch(() => null)
     if (mem) blocks.push(mem)
@@ -4020,6 +4104,8 @@ export const register: Register = (on, options) => {
   })
   on('session.start', async ($, e, next) => {
     sessionStarted = Date.now()
+    // Each chat reads its own compaction window (its model, its settings).
+    compactWindow = undefined
     noteChatStart()
     // Everything the first draw needs, asked for at once: one after the other they held the start (and with it the
     // band) for a second or more. What the draw does not need runs after, unawaited.
@@ -4074,6 +4160,7 @@ export const register: Register = (on, options) => {
   // The chat's permission mode with every prompt, so the API worker runs no job in plan mode.
   on('classic.UserPromptSubmit', async ($, e, next) => {
     noteChatMode((e as { permission_mode?: unknown }).permission_mode)
+    void proof($, `permission mode: ${(e as { permission_mode?: unknown }).permission_mode ?? '?'}`)
     return next(e)
   })
 
@@ -4116,7 +4203,8 @@ export const register: Register = (on, options) => {
     if (!e.agentId) {
       await update($, handoffCard, card => (!card || cardRunning(card.kind) ? card : card.seen ? null : { ...card, seen: true }))
     }
-    if (!e.agentId && (await read($, handoffStage)) === 'writing') {
+    // Only the turn that writes the handoff counts: one that was running when Handoff was pressed ends while it waits.
+    if (!e.agentId && !handoffQueued && (await read($, handoffStage)) === 'writing') {
       if (e.reason === 'answer' && e.answer.trim()) handoffText = e.answer
       else {
         await update($, handoffStage, () => null)
@@ -4196,6 +4284,7 @@ export const register: Register = (on, options) => {
     }
     if (arg === 'save') return { text: await toggleSave($) }
     if (arg === 'handoff' || arg === 'handoff full') {
+      if (await cancelHandoff($)) return { text: 'Handoff called off. Nothing was cleared.' }
       const full = arg === 'handoff full'
       const { after } = await lastHandoffChoice($)
       await startHandoff($, full, after)
@@ -4283,21 +4372,29 @@ Saved to ${out}.md and .json` }
   })
 
   on('prompt.submit', async ($, e, next) => {
-    await setTurnBusy($, true)
+    // The checks and the judge read the person's words only; next(e) sends the prompt whole.
+    const words = ownWords(e.text)
+    // A command may run no turn that would end the wait (/pilot handoff); one that does is marked at its first request.
+    if (!words.startsWith('/')) await setTurnBusy($, true)
     turnCost = 0
     // A landed handoff's card goes once the next message is sent.
     const card = await read($, handoffCard)
     if (card && (card.kind === 'done' || card.kind === 'copied')) await update($, handoffCard, () => null)
     const byPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge' || e.origin.kind === 'sdk'
+    // A Claude Project thread gets its work from the orchestrator. It is judged like any prompt, but a level it names or
+    // a "that's wrong" in it is not the person's.
+    const handedOn = e.origin.kind === 'projects-relay'
     // The handoff check runs for every message the person types, whatever the effort judge is doing (or whether Auto is on).
-    if (byPerson && !e.text.trim().startsWith('/') && !isFollowUp(e.text)) void checkHandoff($, e.text).catch(() => undefined)
+    if (byPerson && words && !words.startsWith('/') && !isFollowUp(words)) void checkHandoff($, words).catch(() => undefined)
     const wantsEffort = await read($, isAuto)
     const wantsModel = await read($, isAutoModel)
     // A typed slash command is judged only when it is a skill or a custom command (what the person added); the app's own
     // (/compact, /clear, /model) and pilot's never are. The judge is told what the command is, since its name alone says little.
-    const slash = e.text.trim().startsWith('/')
-    const skill = slash && byPerson ? await typedSkill($, e.text) : undefined
-    if (!byPerson || (slash && !skill) || (!wantsEffort && !wantsModel)) return next(e)
+    const slash = words.startsWith('/')
+    const skill = slash && byPerson ? await typedSkill($, words) : undefined
+    if ((!byPerson && !handedOn) || (slash && !skill) || (!wantsEffort && !wantsModel)) return next(e)
+    // Only the app's reminders: the effort in force stays, there is nothing to judge.
+    if (!words && !e.attachments?.length) return next(e)
     // On a model where an effort change rewrites the cache, Auto waits instead of judging.
     const modelId = await $.session.model()
     await modelIs($, modelId)
@@ -4307,17 +4404,17 @@ Saved to ${out}.md and .json` }
     // A message with an image is never a bare follow-up: "fix this" plus a screenshot is new work.
     // Typed while a turn ran (e.turnId), it often steers that task: the judge is told, so it can keep the effort.
     const midTurn = e.turnId !== undefined && before !== null
-    const said = skill ? `${e.text}
+    const said = skill ? `${words}
 
-[This is a slash command that runs a skill: ${skill.description || skill.name}. Judge the work the skill will do.]` : e.text
+[This is a slash command that runs a skill: ${skill.description || skill.name}. Judge the work the skill will do.]` : words
     const shown = midTurn ? withMidTurn(withAttachments(said, e.attachments), before.effort) : withAttachments(said, e.attachments)
-    if (wantsEffort && before && before.by !== 'manual' && !e.attachments?.length && !slash && isFollowUp(e.text) && keepsEffort(e.text, await recentContext($).catch(() => ''))) {
+    if (wantsEffort && before && before.by !== 'manual' && !e.attachments?.length && !slash && isFollowUp(words) && keepsEffort(words, await recentContext($).catch(() => ''))) {
       await countPrompt($, before.effort, undefined, 0, 0)
-      void proof($, `follow-up "${e.text.trim()}": keeping ${before.effort}`)
+      void proof($, `follow-up "${words}": keeping ${before.effort}`)
       return next(e)
     }
     // "max effort", "effort: low": the person said the level, so it runs, past Min, Max and save mode, and no judge is asked.
-    const named = wantsEffort && !slash ? namedEffort(e.text) : undefined
+    const named = wantsEffort && byPerson && !slash ? namedEffort(words) : undefined
     if (named) {
       const inUse = await sessionModel($)
       const applied: Pick = { model: inUse, effort: named, why: 'you asked for it', by: 'named' }
@@ -4329,7 +4426,7 @@ Saved to ${out}.md and .json` }
       }
       if (!midTurn && routed) routed = null
       await countPrompt($, inUse !== 'haiku' ? named : undefined, 'named', 0, 0)
-      void proof($, `named level ${named} in "${e.text.slice(0, 50)}": no judge`)
+      void proof($, `named level ${named} in "${words.slice(0, 50)}": no judge`)
       $.ui.invalidate('ui.render')
       return next(e)
     }
@@ -4356,8 +4453,8 @@ Saved to ${out}.md and .json` }
       void proof(
         $,
         verdict
-          ? `judged by ${verdict.by} in ${ms} ms: ${verdict.model}/${verdict.effort} (${verdict.why}) for "${e.text.slice(0, 50)}"`
-          : `no verdict after ${ms} ms for "${e.text.slice(0, 50)}"`,
+          ? `judged by ${verdict.by} in ${ms} ms: ${verdict.model}/${verdict.effort} (${verdict.why}) for "${words.slice(0, 50)}"`
+          : `no verdict after ${ms} ms for "${words.slice(0, 50)}"`,
       )
       $.ui.invalidate('ui.render')
       if (verdict) {
@@ -4385,7 +4482,7 @@ Saved to ${out}.md and .json` }
           let to = wantsEffort && config.modelAuto === 'on' ? routeTo(verdict.model, inUse) : null
           // The last prompt ran on a cheaper model and this one says it was wrong: that is a miss. The retry runs on the
           // chat's own model, and so do the next few prompts.
-          if (routed && looksLikeRedo(e.text)) {
+          if (routed && byPerson && looksLikeRedo(words)) {
             stayUp = REDO_STAY_PROMPTS
             await update($, saved, old => ({ ...asSpent(old), redone: asSpent(old).redone + 1 }))
             void proof($, `redo after ${routed}: the next ${REDO_STAY_PROMPTS} prompts stay on ${inUse}`)
@@ -4470,6 +4567,7 @@ Saved to ${out}.md and .json` }
         return yield* send(e)
       }
     }
+    if (e.agentId === undefined) await raiseForPlan($)
     // The judge put this prompt on a cheaper model: each of its requests goes there, at the picked effort.
     if (e.agentId === undefined && routed && (await read($, isAuto))) {
       const to = MODELS.find(m => m.key === routed)!.id
@@ -5501,7 +5599,7 @@ Saved to ${out}.md and .json` }
     // The context is swamped: every message re-reads all of it. Compact or hand off, right here.
     const swampTokens = await read($, swamped)
     const hiddenAt = await read($, swampHiddenAt)
-    if (swampTokens !== null && !config.hide.includes('swamp') && !turnBusy() && !compacting && (hiddenAt === null || swampTokens >= hiddenAt + SWAMP_REGROW)) {
+    if (swampTokens !== null && !config.hide.includes('swamp') && !chatBusy() && !compacting && (hiddenAt === null || swampTokens >= hiddenAt + SWAMP_REGROW)) {
       const handing = (await read($, handoffStage)) !== null
       if (e.surface === 'terminal')
         return terminalBand($, e, {

@@ -16,6 +16,13 @@ test('anthropic runs claude --bare -p, so the key and not the login pays', () =>
   expect(argv[argv.indexOf('--disallowedTools') + 1]).toContain('Bash(git push:*)')
 })
 
+test('the worker is told how to load a skill without the Skill tool, which --bare removes', () => {
+  const { argv } = workerCommand(readApiConfig({ apiProvider: 'anthropic', apiKey: 'sk-ant' }), 'do it', 'claude')
+  const prompt = argv[argv.indexOf('-p') + 1]
+  expect(prompt).toContain('SKILL.md')
+  for (const dir of ['.claude/skills', '~/.claude/skills', '~/.claude/plugins/cache']) expect(prompt).toContain(dir)
+})
+
 test('other points claude at the endpoint with the key as a bearer token', () => {
   const c = readApiConfig({ apiProvider: 'other', apiKey: 'or', apiBaseUrl: 'https://openrouter.ai/api', apiModel: 'x/y' })
   const { argv, env } = workerCommand(c, 'do it', 'claude')

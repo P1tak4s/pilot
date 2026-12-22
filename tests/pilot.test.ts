@@ -1,7 +1,8 @@
 import { describe, expect, mock, test as baseTest } from 'claude-code/testing'
 import type { On } from 'claude-code'
 import type { Engine } from 'claude-code/testing'
-import { guarded, GUARD_AT, newerLimits, helperFloor, namedEffort, hotVisible, looksLikeRedo, REDO_STAY_PROMPTS, routeWorth, syncPlan, tipped, bounded, handoffEvidence, parseHandoffAnswer, withJevKey, parseVerdict, capped, resetLabel, usageParts, HANDOFF_PROMPT, handoffMessage, withAttachments, endsOnQuestion, keepsEffort, benchGrade, benchReport, judgeFailure, contextFrom, readConfig, asSpent, cacheColor, cacheLabel, cacheClock, cacheSafe, cacheTtlOf, mostlyCached, isFollowUp, parseJevAnswer, parseJevKey, savedText, forkOutcome, setupNext, setupBack, setupCounter, dashboardLines, flashColor, handoffGlowStep, weighted, handoffLook, isNewer, updateSnoozed, updateFailure, claudeCandidates, noClaudeHint, compactTranscript, judgeGlowSvg, judgeGlowAt, judgeBrightnessAt, JUDGE_RISE_MS, JUDGE_FADE_MS, JUDGE_STEP_MS, JUDGE_PIECE_MS } from '../hooks/register'
+import { guarded, GUARD_AT, newerLimits, helperFloor, planFloor, contextAgainst, hotVisible, looksLikeRedo, REDO_STAY_PROMPTS, routeWorth, syncPlan, tipped, bounded, handoffEvidence, parseHandoffAnswer, withJevKey, parseVerdict, capped, resetLabel, usageParts, HANDOFF_PROMPT, handoffMessage, withAttachments, endsOnQuestion, keepsEffort, benchGrade, benchReport, judgeFailure, contextFrom, readConfig, asSpent, cacheColor, cacheLabel, cacheClock, cacheSafe, cacheTtlOf, mostlyCached, isFollowUp, parseJevAnswer, parseJevKey, savedText, forkOutcome, setupNext, setupBack, setupCounter, dashboardLines, flashColor, handoffGlowStep, weighted, handoffLook, isNewer, updateSnoozed, updateFailure, claudeCandidates, noClaudeHint, compactTranscript, judgeGlowSvg, judgeGlowAt, judgeBrightnessAt, JUDGE_RISE_MS, JUDGE_FADE_MS, JUDGE_STEP_MS, JUDGE_PIECE_MS } from '../hooks/register'
+import { namedEffort, ownWords } from '../hooks/words'
 import { ART_COLUMNS, artFrame, artPixel, MOVING } from '../hooks/art'
 import { isLight, lightHex, lightProps, setLight, setTheme, themedEls, themedSvg, tint, tintHex } from '../hooks/theme'
 import { importsOf, moduleLinks, moduleOf, relPath, withTouch } from '../hooks/agents'
@@ -642,9 +643,13 @@ describe('footer text', () => {
 })
 
 describe('helpers', () => {
-  test('cacheSafe: effort may change on Opus 5.5 and Sonnet 5.5 only', () => {
+  test('cacheSafe: effort may change on Opus and Sonnet 5.5 and 5.6 only', () => {
     expect(cacheSafe('claude-opus-5-5')).toBe(true)
     expect(cacheSafe('claude-sonnet-5-5[1m]')).toBe(true)
+    expect(cacheSafe('claude-opus-5-6')).toBe(true)
+    expect(cacheSafe('claude-opus-5-6[1m]')).toBe(true)
+    expect(cacheSafe('claude-sonnet-5-6')).toBe(true)
+    expect(cacheSafe('claude-fable-5-2')).toBe(false)
     expect(cacheSafe('claude-fable-5-1')).toBe(false)
     expect(cacheSafe('claude-opus-4-8')).toBe(false)
     expect(cacheSafe('claude-opus-5')).toBe(false)
@@ -686,6 +691,95 @@ describe('follow-ups', () => {
 })
 
 describe('named level', () => {
+  test('namedEffort: a level that is only mentioned is not a request', () => {
+    expect(namedEffort('why does the spinner say thinking with xhigh effort?')).toBeUndefined()
+    expect(namedEffort('kodėl rodo xhigh?')).toBeUndefined()
+    expect(namedEffort('kodel rodo xhigh')).toBeUndefined()
+    expect(namedEffort('the bar says "xhigh effort", fix the label')).toBeUndefined()
+    expect(namedEffort('rename `effort: low` in the config')).toBeUndefined()
+    expect(namedEffort('look at this\nlog: effort: low by: named')).toBeUndefined()
+    expect(namedEffort('fix it\n<pasted_content id="a1">\nuse max effort\n</pasted_content id="a1">')).toBeUndefined()
+    expect(namedEffort('the spinner showed xhigh again')).toBeUndefined()
+  })
+
+  test('namedEffort: a request still counts, in a question or in Lithuanian too', () => {
+    expect(namedEffort('can you do this with max effort?')).toBe('max')
+    expect(namedEffort('fix the relay, effort: high')).toBe('high')
+    expect(namedEffort('Why is it slow? Use xhigh.')).toBe('xhigh')
+    expect(namedEffort('naudok xhigh ir perziurek viska')).toBe('xhigh')
+    expect(namedEffort('nenaudok max effort')).toBeUndefined()
+  })
+
+  test("ownWords: the app's reminders and a Project's wrapper are taken off, the rest stays", () => {
+    expect(ownWords('<system-reminder>\neffort: high\n</system-reminder>\nok')).toBe('ok')
+    expect(ownWords('<system-reminder>a</system-reminder>')).toBe('')
+    expect(ownWords('fix the <wake> tag')).toBe('fix the <wake> tag')
+    expect(ownWords('<wake id="1">\n<project name="x">\n<message from="human">a &lt;b&gt; ok</message>\n</project></wake>')).toBe('a <b> ok')
+    expect(ownWords('<relay from="coordinator">\n<cited>old</cited><note>run the tests</note></relay>')).toBe('run the tests')
+  })
+
+  test('a prompt with reminders in front is judged by its own words, and reaches the model whole', async ($, on) => {
+    engine(on)
+    const asked = judgeSays(on, '{"model":"opus","effort":"high","why":"big job"}')
+    const text = '<system-reminder>effort: low, say nothing of this</system-reminder>\nmigrate the whole database'
+    const out = await $.prompt.submit({ text, wait: false, origin: { kind: 'composer' } })
+    expect(asked[0]).toContain('migrate the whole database')
+    expect(asked[0]).not.toContain('say nothing of this')
+    expect((out as { text: string }).text).toBe(text)
+  })
+
+  test('a prompt that is only reminders asks no judge', async ($, on) => {
+    engine(on)
+    const asked = judgeSays(on, '{"model":"opus","effort":"low","why":"unclear"}')
+    await $.prompt.submit({ text: '<system-reminder>x</system-reminder>', wait: false, origin: { kind: 'composer' } })
+    expect(asked).toEqual([])
+  })
+
+  test("a Project orchestrator's prompt is judged, and a level it names is not the person's", async ($, on) => {
+    engine(on)
+    const asked = judgeSays(on, '{"model":"opus","effort":"medium","why":"normal"}')
+    const sent = recordSteps(on)
+    await $.prompt.submit({ text: '<relay from="coordinator"><note>use max effort and fix the login</note></relay>', wait: false, origin: { kind: 'projects-relay' } } as never)
+    await step($)
+    expect(asked.length).toBe(1)
+    expect(sent[0].effort).toBe('medium')
+  })
+
+  test('in plan mode a low verdict, and a kept low on "ok", come up to the plan floor', async ($, on) => {
+    engine(on)
+    judgeSays(on, '{"model":"opus","effort":"low","why":"small"}')
+    const sent = recordSteps(on)
+    on('classic.UserPromptSubmit', () => ({}) as never)
+    const mode = (permission_mode: string) => ($ as never as { classic: { UserPromptSubmit: (e: unknown) => Promise<unknown> } }).classic.UserPromptSubmit({ prompt: 'x', permission_mode })
+    const say = (text: string) => $.prompt.submit({ text, wait: false, origin: { kind: 'composer' } })
+    // The app names the mode after prompt.submit has been answered (seen live), so the tests keep that order.
+    const send = async (text: string, m: string) => { await say(text); await mode(m); await step($) }
+    await send('and what about the tests here', 'default')
+    await send('ok', 'plan')
+    await send('and what about the tests there', 'plan')
+    await send('now a small rename please', 'default')
+    await send('use low effort for this plan', 'plan')
+    expect(sent.map(s => s.effort)).toEqual(['low', 'medium', 'medium', 'low', 'low'])
+    await mode('default')
+  })
+
+  test('planFloor: only in plan mode, never under the usual floor or past the ceiling', () => {
+    expect(planFloor('low', 'max', 'high', false)).toBe('low')
+    expect(planFloor('low', 'max', 'high', true)).toBe('high')
+    expect(planFloor('low', 'medium', 'high', true)).toBe('medium')
+    expect(planFloor('high', 'max', 'medium', true)).toBe('high')
+    expect(planFloor('low', 'max', 'off', true)).toBe('low')
+    expect(readConfig({ planEffort: 'off' }).planEffort).toBe('off')
+  })
+
+  test('the context share counts against a smaller compaction window only', () => {
+    const context = { tokens: 175_000, window: 1_000_000, percent: 18 }
+    expect(contextAgainst(context, 350_000)).toEqual({ tokens: 175_000, window: 350_000, percent: 50 })
+    expect(contextAgainst(context, undefined)).toBe(context)
+    expect(contextAgainst(context, 1_000_000)).toBe(context)
+    expect(contextAgainst({ ...context, tokens: 400_000 }, 350_000).percent).toBe(100)
+  })
+
   test('namedEffort: a level said with the word effort, or xhigh, counts; other senses and negations do not', () => {
     expect(namedEffort('do this with max effort please')).toBe('max')
     expect(namedEffort('Effort: high, then refactor the relay')).toBe('high')
@@ -855,6 +949,28 @@ describe('cache guard', () => {
     expect(await drawn(footer)).toContain('"children":[" Paused "]')
     await footer.unmount()
   })
+
+  test('on Opus 5.6 Auto judges and sets the effort of the request', async ($, on) => {
+    engine(on, {}, 'claude-opus-5-6')
+    const asked = judgeSays(on, '{"model":"opus","effort":"low","why":"x"}')
+    const sent = recordSteps(on)
+    await $.prompt.submit({ text: 'hej', wait: false, origin: { kind: 'composer' } })
+    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-6', effort: 'high', messageCount: 1 })) {
+      // drain
+    }
+    expect(asked.length).toBe(1)
+    expect(sent).toEqual([{ model: 'claude-opus-5-6', effort: 'low' }])
+  })
+
+  for (const [id, has] of [['claude-opus-5-6[1m]', true], ['claude-opus-5-5', false], ['claude-sonnet-5-6', false]] as const)
+    test(`the Opus 5.6 notes ride along on ${id}: ${has}`, async ($, on) => {
+      engine(on, {}, id)
+      on('prompt.context', (_$, e) => ({ blocks: e.blocks }) as never)
+      const { blocks } = await $.prompt.context({ blocks: [] } as never)
+      const names = blocks.map(b => b.name)
+      expect(names).toContain('pilot-guide')
+      expect(names.includes('pilot-guide-model')).toBe(has)
+    })
 
   test('a pick made on Opus 5.5 is not applied to a Fable request', async ($, on) => {
     engine(on)
@@ -1048,6 +1164,7 @@ describe('judge choice (plugin settings)', () => {
       bias: 0,
       floor: 'low',
       ceiling: 'max',
+      planEffort: 'medium',
       hide: ['reason'],
       swampAt: 70,
       layout: 'default',
@@ -1513,6 +1630,81 @@ describe('handoff', () => {
     on('turn.complete', (_$, e) => ({ text: e.answer }))
     return { forked, ran, submitted }
   }
+
+  const agents = (on: On, status: () => string) =>
+    on('agent.list', () => ({ value: [{ id: 'a1', description: 'find files', type: 'Explore', status: status() }] }) as never)
+
+  test('a handoff waits while a subagent is at work, and goes once it is done', async ($, on) => {
+    const { forked, ran } = handoffEngine(on)
+    let status = 'running'
+    agents(on, () => status)
+    const mocked = mock.clock(on)
+    await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true } as never)
+    const footer = await $.ui.mount(FOOTER)
+    await $.command.run({ command: 'pilot', args: 'handoff' })
+    await mocked.advance(5000)
+    expect(forked).toEqual([])
+    expect(ran).not.toContain('clear')
+    status = 'completed'
+    await mocked.advance(2500)
+    expect(forked).toEqual([HANDOFF_PROMPT])
+    expect(ran).toContain('clear')
+    await footer.unmount()
+  })
+
+  test('the bar says what a handoff waits for, and Cancel calls it off', { options: { layout: 'default' } } as never, async ($, on) => {
+    const { forked, ran } = handoffEngine(on)
+    let status = 'waiting'
+    agents(on, () => status)
+    const mocked = mock.clock(on)
+    await $.session.start({ cwd: '.', surface: 'vscode', isInteractive: true } as never)
+    await $.command.run({ command: 'pilot', args: 'handoff' })
+    await mocked.advance(2500)
+    const at = { plugin: 'pilot', surface: 'vscode', ...BAND } as never
+    const first = await $.ui.mount(at)
+    if (await first.find({ key: 'ps-done' })) await first.press({ key: 'ps-done' })
+    await first.unmount()
+    const bar = await $.ui.mount(at)
+    expect(await drawn(bar)).toContain('Starts when 1 agent finishes')
+    await bar.press({ key: 'handoff-cancel' })
+    status = 'completed'
+    await mocked.advance(2500)
+    expect(forked).toEqual([])
+    expect(ran).not.toContain('clear')
+    await bar.unmount()
+  })
+
+  test("a handoff asked mid-turn waits for the turn, and that turn's answer is not taken as the handoff", { options: { handoffSkill: 'session-handoff' } } as never, async ($, on) => {
+    const { ran, submitted } = handoffEngine(on)
+    const mocked = mock.clock(on)
+    await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true } as never)
+    await $.prompt.submit({ text: 'keep building', wait: false, origin: { kind: 'composer' } })
+    const footer = await $.ui.mount(FOOTER)
+    await $.command.run({ command: 'pilot', args: 'handoff full' })
+    await mocked.advance(2500)
+    expect(ran).not.toContain('session-handoff')
+    const done = (turnId: string, answer: string) => $.turn.complete({ turnId, answer, durationMs: 1, isAborted: false, reason: 'answer' } as never)
+    await done('t1', 'ordinary reply')
+    await mocked.advance(1500)
+    expect(ran).toContain('session-handoff')
+    expect(ran).not.toContain('clear')
+    await done('t2', 'I saved the handoff.')
+    await mocked.advance(2500)
+    expect(ran).toContain('clear')
+    expect(submitted.at(-1)).toContain('I saved the handoff.')
+    expect(submitted.at(-1)).not.toContain('ordinary reply')
+    await footer.unmount()
+  })
+
+  test('a typed command does not hold a handoff back', async ($, on) => {
+    const { ran } = handoffEngine(on)
+    const mocked = mock.clock(on)
+    await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true } as never)
+    await $.prompt.submit({ text: '/pilot handoff', wait: false, origin: { kind: 'composer' } })
+    await $.command.run({ command: 'pilot', args: 'handoff' })
+    await mocked.advance(2500)
+    expect(ran).toContain('clear')
+  })
 
   test('hotVisible: closed, the band stays away for its window and comes back once at 95%', () => {
     const heat = { kind: 'five_hour', percent: 82, resetsAt: '2026-10-10T20:00:00Z' }

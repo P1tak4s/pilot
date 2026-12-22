@@ -22,8 +22,12 @@ export function apiProblem(c: ApiConfig): string | null {
 }
 
 // The worker's own rules, on top of the task the chat wrote.
+// --bare leaves only Bash, Edit and Read, whatever --tools says (tried 2026-12-22, 2.1.310), so skills are read as files.
 const WORKER_RULES = `You are a coding worker started by pilot on the user's API key. Do the task fully, then stop.
-- Load the skills the task names with the Skill tool before you start, and follow them.
+- Before you start, load each skill the task names and follow it: with the Skill tool if you have it. If not, find its file
+  (NAME without any "plugin:" prefix) and read it in full, then the references it sends you to:
+  find -L .claude/skills ~/.claude/skills ~/.claude/plugins/cache -path '*/NAME/SKILL.md' 2>/dev/null
+  Take the project's own first, then ~/.claude/skills, then the highest plugin version. Not found: say so in NOTES.
 - NEVER: git commit, push, reset, rebase, checkout of other branches; deploys; database writes; paid media generation;
   deleting files the task does not name. The chat that sent you reviews and commits.
 - Run the check the task names (tests, tsc, build) before you finish.
@@ -172,13 +176,14 @@ let chatMode = 'default'
 export function noteChatMode(mode: unknown) {
   if (typeof mode === 'string' && mode) chatMode = mode
 }
+export const isPlanning = () => chatMode === 'plan'
 
 /** Whether a job may run: never from a subagent, never in plan mode, and the app's own permission decision for the
  *  tool otherwise (a rule or bypass mode allows; dontAsk refuses; default asks). Answering the tool from a hook skips
  *  the app's own dialog, so the ask is put here. Exported for the tests. */
 export async function approveJob($: EngineInterface, e: { agentId?: string }, task: string): Promise<string | null> {
   if (e.agentId !== undefined) return 'only the main chat can start the API worker, not a subagent'
-  if (chatMode === 'plan') return 'plan mode: the API worker runs no jobs until the plan is accepted'
+  if (isPlanning()) return 'plan mode: the API worker runs no jobs until the plan is accepted'
   const verdict = await $.tool.check({ tool: toolName ?? '', input: { task } }).catch(() => ({ decision: 'ask' as const, reason: undefined }))
   if (verdict.decision === 'deny') return `refused by your permission settings${verdict.reason ? `: ${verdict.reason}` : ''}`
   if (verdict.decision === 'allow') return null

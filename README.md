@@ -4,6 +4,9 @@ A Claude Code plugin that spends your usage where it matters. Website: **[pilot-
 
 - **Auto effort.** Every prompt gets the reasoning effort it needs: quick questions run at Low, hard work at High.
   A judge picks it (Jev with a TypeSafe key, or Haiku on your own login).
+  A level you ask for by name ("use max effort") wins; one you only quote, paste or ask about does not.
+- **Plan mode.** While you plan, Auto never picks below Medium (setting *Never below in plan mode*).
+- **Handoff waits for subagents.** It starts once the turn and every running subagent are done; Cancel calls it off.
 - **Limit guard.** Past 85% of your 5-hour or weekly limit, Auto never goes above High. **Save** caps it at Medium.
 - **Memory.** After 10 quiet minutes Haiku writes what the chat did and left open (🔔) to
   `~/.claude/pilot/atmintis/<project>.md`; the next chat of that project starts with its last entries.
@@ -21,6 +24,8 @@ A Claude Code plugin that spends your usage where it matters. Website: **[pilot-
   Zod, Drizzle, Postgres, Supabase), read in parts only as a task needs them. The guide points code work at it.
 - **Fable plans, Opus builds.** On a model above Opus, the chat plans, decides and checks the diff, and an Opus
   subagent writes the code. Money, security and migrations stay with the chat's model.
+- **Ready for Opus 5.6.** Auto effort works on Opus 5.6 and Sonnet 5.6, and a chat that starts on Opus 5.6 gets a short
+  extra guide from Anthropic's own advice: work numbers out, keep research narrow, stay inside word limits.
 - **One quiet line** above the prompt: effort, model, context, and a thin line that moves while Claude works.
   The higher the effort, the slower it moves.
 - **Compaction by Haiku**, far cheaper than the chat's model.

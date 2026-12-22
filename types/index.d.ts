@@ -44,6 +44,7 @@ export type SettingsDraft = {
   bias?: string
   floor?: string
   ceiling?: string
+  planEffort?: string
   judge?: string
   handoffAfter?: string
   handoffSkill?: string

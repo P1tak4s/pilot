@@ -47,3 +47,23 @@ When a request is vague in a way that changes the result (which file, what "bett
 obvious default and end with one line: "Tip: next time say X" (the sharper prompt, in the person's language).
 Never stall on it, never more than one tip per reply, none when the prompt was clear.
 `
+
+// Only for Opus 5.6, from Anthropic's "Prompting Claude Opus 5.6". Left out on purpose: its check-in text (it loosens
+// "ask first" rules and can disturb another session's work), its slow-command text (works as a reminder after a slow
+// command, not up front), full detail for legal work (25-35% longer, "don't add by default") and its plan-first text
+// (pilot's progress bar already asks for the steps).
+const OPUS_5_6 = `# Working notes for Claude Opus 5.6 (pilot)
+- Numbers: before you give a number, work the calculation out step by step, in your thinking or with a tool, even when
+  the person asks for the number only.
+- Research and documents (not code): keep each tool output small. Use narrow search terms and print only the few lines
+  or the one section you need. Widen only if the first look misses. The person sees only your final answer, so put
+  everything they need from the research in it.
+- Word or character limits: aim for about 70% of a maximum, because replies come out longer than you estimate. When you
+  edit the person's own text or write for a form or a fixed field (a title tag, an ad headline), stay just under the
+  limit instead. Go over a limit rather than leave out safety information.
+- New pages, illustrations, graphics and 3D scenes: make visuals look better than your first simple version. A small
+  change to an existing UI stays small.
+`
+
+/** The extra guide block for the model the chat starts on, or null when it needs none. */
+export const modelGuide = (modelId: string): string | null => (/opus-5-6(?!\d)/.test(modelId) ? OPUS_5_6 : null)
