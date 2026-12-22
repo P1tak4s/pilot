@@ -157,7 +157,9 @@ export const inert = (text: string) => text.replace(/[<>]/g, '').replace(/🔔/g
 /** Secret shapes (API keys, bearer tokens, password=..., long hex or base64 runs) replaced before anything is written. */
 export const redact = (text: string) =>
   text
-    .replace(/\b(sk|pk|rk|ghp|gho|github_pat|xox[abp]|dl|re|whsec)[-_][A-Za-z0-9_-]{8,}/g, '[secret]')
+    .replace(/\b(sk|pk|rk|ghp|gho|github_pat|xox[abp]|whsec)[-_][A-Za-z0-9_-]{8,}/g, '[secret]')
+    // re_ and dl_ keys only: always an underscore and a capital or digit, so "re-verification" stays readable.
+    .replace(/\b(re|dl)_(?=[A-Za-z0-9_-]*[A-Z0-9])[A-Za-z0-9_-]{8,}/g, '[secret]')
     .replace(/\b(AKIA|ASIA)[A-Z0-9]{16}\b/g, '[secret]')
     .replace(/\b(token|password|passwd|pwd|secret|api[-_]?key)\s*[:=]\s*\S+/gi, '$1 [secret]')
     .replace(/\bbearer\s+\S+/gi, 'Bearer [secret]')

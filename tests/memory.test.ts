@@ -115,3 +115,12 @@ test('redact hides AWS access key ids, which have no dash after the prefix, and 
   expect(redact('AKIA keys and ASIA region')).toBe('AKIA keys and ASIA region')
   expect(redact('ghp_abcdefgh12345 password=hunter2')).toBe('[secret] password [secret]')
 })
+
+test('redact leaves words that start like a key (re-verification), and still hides re_ and dl_ keys', () => {
+  const plain = 're-verification and re-authentication, dl-something-long, column re_verification_code'
+  expect(redact(plain)).toBe(plain)
+  expect(redact('re_aB3dE5fG_h7Jk9LmN')).toBe('[secret]')
+  expect(redact('re_abcdefghKLmnopqr')).toBe('[secret]')
+  expect(redact('dl_0a1b2c3d4e5f6a7b')).toBe('[secret]')
+  expect(redact('sk-ant-abcdefgh sk_live_abcdefgh xoxb-12345678')).toBe('[secret] [secret] [secret]')
+})
