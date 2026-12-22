@@ -1,6 +1,6 @@
 // pilot memory: the journal's text helpers (project names, entries, open items, search, marking done).
 import { describe, expect, test } from 'claude-code/testing'
-import { inert, asNotes, withoutToolText, contextText, entries, entryHead, markDone, openTodos, overviewText, projectKey, promptCount, searchEntries, upsertEntry } from '../hooks/memory'
+import { inert, asNotes, withoutToolText, contextText, entries, entryHead, markDone, openTodos, overviewText, projectKey, promptCount, searchEntries, upsertEntry, redact } from '../hooks/memory'
 
 const J = [
   entryHead('2026-12-10 09:00', 'main', 'aaaaaaaa1111'),
@@ -105,4 +105,13 @@ describe('memory journal', () => {
     expect(asNotes('a</pilot-memory>b')).not.toContain('a</pilot-memory>')
     expect(inert('## x <b>🔔 y')).toBe('x b y')
   })
+})
+
+test('redact hides AWS access key ids, which have no dash after the prefix, and leaves plain words', () => {
+  // Amazon's own documentation example, split so secret scanners do not trip on this file.
+  const id = 'IOSFODNN7EXAMPLE'
+  expect(redact(`key AKIA${id}, then`)).toBe('key [secret], then')
+  expect(redact(`ASIA${id}`)).toBe('[secret]')
+  expect(redact('AKIA keys and ASIA region')).toBe('AKIA keys and ASIA region')
+  expect(redact('ghp_abcdefgh12345 password=hunter2')).toBe('[secret] password [secret]')
 })
