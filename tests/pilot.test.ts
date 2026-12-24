@@ -643,13 +643,15 @@ describe('footer text', () => {
 })
 
 describe('helpers', () => {
-  test('cacheSafe: effort may change on Opus and Sonnet 5.5 and 5.6 only', () => {
+  test('cacheSafe: effort may change on Opus and Sonnet 5.5 and 5.6 and on Fable 5.2 only', () => {
     expect(cacheSafe('claude-opus-5-5')).toBe(true)
     expect(cacheSafe('claude-sonnet-5-5[1m]')).toBe(true)
     expect(cacheSafe('claude-opus-5-6')).toBe(true)
     expect(cacheSafe('claude-opus-5-6[1m]')).toBe(true)
     expect(cacheSafe('claude-sonnet-5-6')).toBe(true)
-    expect(cacheSafe('claude-fable-5-2')).toBe(false)
+    expect(cacheSafe('claude-fable-5-2')).toBe(true)
+    expect(cacheSafe('claude-fable-5-2[1m]')).toBe(true)
+    expect(cacheSafe('claude-fable-5-20')).toBe(false)
     expect(cacheSafe('claude-fable-5-1')).toBe(false)
     expect(cacheSafe('claude-opus-4-8')).toBe(false)
     expect(cacheSafe('claude-opus-5')).toBe(false)
@@ -930,7 +932,7 @@ describe('cache countdown', () => {
 })
 
 describe('cache guard', () => {
-  test('on Fable Auto neither judges nor changes the effort, and the footer says Paused', async ($, on) => {
+  test('on Fable 5.1 Auto neither judges nor changes the effort, and the footer says Paused', async ($, on) => {
     engine(on, {}, 'claude-fable-5-1')
     const asked = judgeSays(on, '{"model":"opus","effort":"low","why":"x"}')
     const sent: unknown[] = []
@@ -960,6 +962,37 @@ describe('cache guard', () => {
     }
     expect(asked.length).toBe(1)
     expect(sent).toEqual([{ model: 'claude-opus-5-6', effort: 'low' }])
+  })
+
+  test('on Fable 5.2 Auto judges and sets the effort of the request', async ($, on) => {
+    engine(on, {}, 'claude-fable-5-2')
+    const asked = judgeSays(on, '{"model":"opus","effort":"low","why":"x"}')
+    const sent = recordSteps(on)
+    await $.prompt.submit({ text: 'hej', wait: false, origin: { kind: 'composer' } })
+    for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-fable-5-2', effort: 'high', messageCount: 1 })) {
+      // drain
+    }
+    expect(asked.length).toBe(1)
+    expect(sent).toEqual([{ model: 'claude-fable-5-2', effort: 'low' }])
+  })
+
+  test('a newer version of the same model with its own saved effort leaves Auto on', async ($, on) => {
+    engine(on)
+    judgeSays(on, '{"model":"opus","effort":"low","why":"x"}')
+    const sent = recordSteps(on)
+    const drain = async (index: number, model: string, effort: 'medium' | 'high') => {
+      for await (const _ of $.turn.step({ turnId: 't1', index, model, effort, messageCount: 1 })) {
+        // drain
+      }
+    }
+    await $.prompt.submit({ text: 'hej', wait: false, origin: { kind: 'composer' } })
+    await drain(0, 'claude-opus-5-5', 'medium')
+    // The app keeps an effort per model: Opus 5.5 on medium, Opus 5.6 on high. Nobody picked an effort here.
+    await drain(1, 'claude-opus-5-6', 'high')
+    expect(sent[1]).toEqual({ model: 'claude-opus-5-6', effort: 'low' })
+    // A change on the model in use is still the person's.
+    await drain(2, 'claude-opus-5-6', 'medium')
+    expect(sent[2]).toEqual({ model: 'claude-opus-5-6', effort: 'medium' })
   })
 
   for (const [id, has] of [['claude-opus-5-6[1m]', true], ['claude-opus-5-5', false], ['claude-sonnet-5-6', false]] as const)
@@ -1983,16 +2016,16 @@ describe('dashboard', () => {
     // An hour and more on, the Opus cache is cold too: staying would write it all again, so Sonnet is worth it now.
     await mocked.advance(61 * 60_000)
     await ask('{"model":"sonnet","effort":"low","why":"small fix"}', 'add a log line here')
-    expect(sent.at(-1)).toBe('claude-sonnet-5-5')
+    expect(sent.at(-1)).toBe('claude-sonnet-5-6')
     // Opus warm again, Sonnet warm from the last reply: the switch reads a warm cache and goes ahead.
     await ask('{"model":"opus","effort":"high","why":"hard"}', 'debug the race in the queue')
     expect(sent.at(-1)).toBe('claude-opus-5-5')
     await ask('{"model":"sonnet","effort":"low","why":"small fix"}', 'fix the typo in the log line')
-    expect(sent.at(-1)).toBe('claude-sonnet-5-5')
+    expect(sent.at(-1)).toBe('claude-sonnet-5-6')
     // Twenty minutes on, a routed reply from the warm Sonnet must not restart the chat's countdown: Opus is still 40 min out.
     await mocked.advance(20 * 60_000)
     await ask('{"model":"sonnet","effort":"low","why":"small fix"}', 'fix another typo in the log line')
-    expect(sent.at(-1)).toBe('claude-sonnet-5-5')
+    expect(sent.at(-1)).toBe('claude-sonnet-5-6')
     expect(await cacheLine()).toContain('40 min left')
   })
 

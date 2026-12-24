@@ -24,8 +24,9 @@ A Claude Code plugin that spends your usage where it matters. Website: **[pilot-
   Zod, Drizzle, Postgres, Supabase), read in parts only as a task needs them. The guide points code work at it.
 - **Fable plans, Opus builds.** On a model above Opus, the chat plans, decides and checks the diff, and an Opus
   subagent writes the code. Money, security and migrations stay with the chat's model.
-- **Ready for Opus 5.6.** Auto effort works on Opus 5.6 and Sonnet 5.6, and a chat that starts on Opus 5.6 gets a short
-  extra guide from Anthropic's own advice: work numbers out, keep research narrow, stay inside word limits.
+- **Ready for the newest models.** Auto effort works on Opus 5.6, Sonnet 5.6 and Fable 5.2. A chat that starts on
+  Opus 5.6 also gets a short extra guide from Anthropic's own advice: work numbers out, keep research narrow, stay
+  inside word limits.
 - **One quiet line** above the prompt: effort, model, context, and a thin line that moves while Claude works.
   The higher the effort, the slower it moves.
 - **Compaction by Haiku**, far cheaper than the chat's model.

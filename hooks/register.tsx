@@ -15,9 +15,9 @@ import { PILL_H, stepsFromTodos, thinkingSvg, THINK_W, withTaskCreated, withTask
 // The ladders the two sliders walk, cheapest first.
 export const MODELS: { key: ModelKey; label: string; long: string; id: string }[] = [
   { key: 'haiku', label: 'Haiku', long: 'Haiku 5.5', id: 'claude-haiku-5-5' },
-  { key: 'sonnet', label: 'Sonnet', long: 'Sonnet 5.5', id: 'claude-sonnet-5-5' },
-  { key: 'opus', label: 'Opus', long: 'Opus 5.5', id: 'claude-opus-5-5' },
-  { key: 'fable', label: 'Fable', long: 'Fable 5.1', id: 'claude-fable-5-1' },
+  { key: 'sonnet', label: 'Sonnet', long: 'Sonnet 5.6', id: 'claude-sonnet-5-6' },
+  { key: 'opus', label: 'Opus', long: 'Opus 5.6', id: 'claude-opus-5-6' },
+  { key: 'fable', label: 'Fable', long: 'Fable 5.2', id: 'claude-fable-5-2' },
 ]
 export const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 // What one token costs relative to an uncached input token, the same ratios on every Claude model. Measured over
@@ -27,7 +27,8 @@ const WEIGHT = { input: 1, write: 1.25, read: 0.1, out: 5 }
 // Changing effort between two requests keeps the prompt cache on these models only. On Fable 5.1 and older Opus
 // the next request rewrote 56-100% of the cache (measured), which costs more than any effort can save.
 // Opus 5.6 and Sonnet 5.6 measured 2026-12-22 on a 37-44k token chat: low, high, medium in turn rewrote 16 tokens each.
-export const cacheSafe = (modelId: string) => /(opus|sonnet)-5-[56](?!\d)/.test(modelId)
+// Fable 5.2 measured 2026-12-24 on a 72k token chat: high, low, medium in turn wrote 240-272 tokens, the new messages only.
+export const cacheSafe = (modelId: string) => /(?:(?:opus|sonnet)-5-[56]|fable-5-2)(?!\d)/.test(modelId)
 // The accent the effort in the footer is written in: the brand violet, or Claude orange when the theme says so.
 let ACCENT = accent()
 /** Takes the theme the settings name; the accent and every drawing follow it. */
@@ -1063,6 +1064,9 @@ async function proof($: EngineInterface, line: string) {
 // rewrites the request, never the setting). It changing means the person set it (the app's Effort
 // control, their own /effort): that wins and Auto goes off.
 let engineEffort: string | undefined
+// The exact model engineEffort was seen on. The app keeps an effort per model version, so going from Opus 5.5 to 5.6
+// can change it with nobody picking one.
+let engineEffortModel: string | undefined
 // The pick was carried over from the last chat (the store), not made in this one: the app's effort may overrule it.
 let pickCarried = false
 // The last main-chat request, for /pilot debug: what the app asked for and what the mod sent instead, if anything.
@@ -4549,6 +4553,8 @@ Saved to ${out}.md and .json` }
     if (e.agentId === undefined) await modelIs($, e.model)
     if (e.agentId === undefined && typeof e.effort === 'string') {
       const seen = e.effort
+      if (e.model !== engineEffortModel) engineEffort = undefined
+      engineEffortModel = e.model
       const isFirst = engineEffort === undefined
       const isByPerson = !isFirst && seen !== engineEffort
       engineEffort = seen
@@ -4644,7 +4650,7 @@ Saved to ${out}.md and .json` }
         {/* Hovering the level puts a box behind it, like the app's own effort pill. The spaces are its padding:
             Text has no padding of its own. */}
         {v.auto && v.pausedNow ? (
-          // Fable and older models: an effort change rewrites the cache there, so Auto waits.
+          // Older models: an effort change rewrites the cache there, so Auto waits.
           <Text dimColor hover={{ scope: 'effort', backgroundColor: HOVER_BOX }}>
             {' Paused '}
           </Text>
@@ -5426,7 +5432,7 @@ Saved to ${out}.md and .json` }
           ...nav(nextButton),
         ])
       }
-      return band('⏻ Auto on or off. ⚙ all settings. Auto pauses on Fable.', 24, [
+      return band('⏻ Auto on or off. ⚙ all settings. Auto pauses on older models.', 24, [
         ...nav(<Button key="setup-done" variant="primary" autoFocus label="Done" onPress={() => finishSetup($)} />),
       ])
     }
