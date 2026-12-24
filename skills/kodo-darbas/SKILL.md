@@ -33,7 +33,7 @@ Read at most the one or two files that match. Stack cards name single files unde
    - **S**: one file, about 20 lines, cause or shape known. Do it, run the check, report.
    - **M**: several files or a known-cause fix across callers. Plan in 3 to 6 lines (what, which files, what proves it), then delegate the build per the ladder.
    - **L**: several modules, unclear requirements or irreversible steps. `references/planning.md` first.
-5. A request vague in a way that changes the result: take the obvious default, do it, end with one line "Patarimas: kitą kartą parašyk X". At most one tip per reply.
+5. A big new job with an unclear goal: ask 2 or 3 questions first, in one round. A smaller request vague in a way that changes the result: take the obvious default, do it, end with one line "Patarimas: kitą kartą parašyk X". At most one tip per reply.
 
 ## 3. Who does the work: the cost ladder
 

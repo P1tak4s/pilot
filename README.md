@@ -14,6 +14,8 @@ A Claude Code plugin that spends your usage where it matters. Website: **[pilot-
 - **Working guide.** Claude hands reading, searching, mechanical edits and test runs to Haiku subagents, keeps
   judgement for itself, writes the shortest code that works, loads the right design skill and the security skill
   when a change needs them.
+- **Asks before big jobs.** For a whole site, a campaign or a new feature with an unclear goal, Claude first asks 2 or 3
+  short questions: the goal, the audience, examples you like. Small jobs start right away.
 - **Tidy structure.** One job per file, one home per kind of code, a search for an existing component before a new
   one, and refactoring in small steps that never change behaviour.
 - **Code map.** Every new file opens with a one-line comment on its job, and a project's `CODEMAP.md` says where
