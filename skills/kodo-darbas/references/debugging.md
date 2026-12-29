@@ -55,7 +55,7 @@ The loop is done when it is red on the user's exact symptom, deterministic, take
 
 ## 5. Performance
 
-Measure a baseline first (timer, profiler, `explain (analyze, buffers)`), then bisect. Logs are the wrong tool for "slow".
+Load `pilot:make-fast`: it profiles, tries the edit in a private copy and proves the gain. It did not use to be slow: bisect to the commit first. Logs are the wrong tool for "slow".
 
 ## 6. Fix
 

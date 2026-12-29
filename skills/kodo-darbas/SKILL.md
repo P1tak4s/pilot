@@ -150,6 +150,7 @@ Stop at the first rung that holds:
 | English prose people will read | `pilot:avoid-ai-writing`; short pass `pilot:stop-slop`; comments and docs `pilot:unslop` |
 | Security-sensitive change, or a requested audit | `app-security` (if not listed: `pilot:security-audit`) |
 | SEO, GEO, schema, llms.txt, ads, conversion tracking | `seo-geo-ads` (if not listed: `pilot:seo-geo`) |
+| Slow, memory-hungry or leaking code; proving a speedup | `pilot:make-fast` |
 | Charts, dashboards | `dataviz` |
 | Supabase platform work (auth, storage, edge functions, CLI) | `supabase` + `references/stack/supabase.md` |
 | Claude / Anthropic API code | `claude-api` |

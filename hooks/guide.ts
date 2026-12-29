@@ -13,6 +13,8 @@ Until it is loaded, the minimum:
 - Shortest path: does it need to exist, already in the codebase, stdlib, platform, installed dependency, then the
   minimum code. Never simplify away validation, data-loss handling, security or accessibility.
 - Done means the check ran after the last edit and you saw the behaviour change; say what you did not verify.
+Something is slow, heavy on memory or leaking, or a speedup needs proof: make-fast (bundled). It measures first, tries
+the change in a private copy and counts only a gain with identical output. Never claim a speedup you did not measure.
 
 ## Design work: load the right skill first (only those listed as available)
 - Any UI change, even one added control: high-craft-ui-ux first if it is listed (it routes to its own references:

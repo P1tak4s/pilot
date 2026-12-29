@@ -24,6 +24,9 @@ A Claude Code plugin that spends your usage where it matters. Website: **[pilot-
 - **kodo-darbas, one skill for all code work.** The model ladder and subagent briefs, context saving, shortest-path
   code, tests, debugging, review, refactoring, git, deploys and stack cards (TS, React, Next, Vite, TanStack Query,
   Zod, Drizzle, Postgres, Supabase), read in parts only as a task needs them. The guide points code work at it.
+- **Proven speedups.** Bundles **make-fast**: tell Claude what feels slow and it profiles it, tries the fix in a private
+  copy, checks the output is identical and times old against new with a control run. You see the diff and the numbers;
+  only a verified patch can be applied, and it can be undone. Idea from [fast-anything](https://github.com/EL4CTEO/fast-anything), own code.
 - **Fable plans, Opus builds.** On a model above Opus, the chat plans, decides and checks the diff, and an Opus
   subagent writes the code. Money, security and migrations stay with the chat's model.
 - **Ready for the newest models.** Auto effort works on Opus 5.6, Sonnet 5.6 and Fable 5.2. A chat that starts on
