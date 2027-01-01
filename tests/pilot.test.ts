@@ -50,8 +50,8 @@ function judgeSays(on: On, text: string) {
 }
 
 /** What sits beneath the plugins in a session: the prompt goes through, the status line takes text. */
-function engine(on: On, env: Record<string, string> = {}, sessionModel = 'claude-opus-5-5', said: { role: string; text: string }[] = []) {
-  mock.store(on)
+function engine(on: On, env: Record<string, string> = {}, sessionModel = 'claude-opus-5-5', said: { role: string; text: string }[] = [], stored?: Record<string, unknown>) {
+  mock.store(on, stored as never)
   mock.env(on, { PILOT_MODEL_UI: '1', ...env })
   on('prompt.submit', (_$, e) => ({ text: e.text }))
   on('ui.status', () => ({ value: undefined }))
@@ -78,6 +78,16 @@ function recordSteps(on: On) {
     return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null }
   })
   return sent
+}
+
+/** Records the plugin settings the mod saves. */
+function settings(on: On) {
+  const set: { key: string; value: unknown }[] = []
+  on('config.set', (_$, e) => {
+    set.push({ key: e.key, value: e.value })
+    return { value: e.value } as never
+  })
+  return set
 }
 
 /** One main-loop request, the engine sending `effort` as its own setting (high unless /effort set another). */
@@ -1333,14 +1343,6 @@ describe('setup guide', () => {
     on('command.register', () => ({ value: undefined }) as never)
     await $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true } as never)
   }
-  const settings = (on: On) => {
-    const set: { key: string; value: unknown }[] = []
-    on('config.set', (_$, e) => {
-      set.push({ key: e.key, value: e.value })
-      return { value: e.value } as never
-    })
-    return set
-  }
   const toasts = (on: On) => {
     const said: string[] = []
     on('ui.toast', (_$, e) => {
@@ -2175,6 +2177,47 @@ describe('dashboard', () => {
     expect(sent.at(-1)!.effort).toBe('low')
     expect(said.join(' ')).toContain('Auto is off. You picked Low')
     expect(String((await $.command.run({ command: 'pilot', args: 'auto' })).text)).toContain('Auto on')
+  })
+
+  const turnDone = ($: Engine) => $.turn.complete({ turnId: 't1', reason: 'answer', answer: 'ok', durationMs: 10 } as never)
+
+  test('an effort picked in the app above Max raises Max to it; a lower one leaves it', { options: { effortCeiling: 'high' } } as never, async ($, on) => {
+    engine(on)
+    mock.clock(on)
+    on('turn.complete', () => ({ text: '' }) as never)
+    recordSteps(on)
+    const set = settings(on)
+    await step($, 'high')
+    await step($, 'xhigh')
+    // Saved only once the turn is over: a setting written reloads the plugin.
+    expect(set).toEqual([])
+    await turnDone($)
+    expect(set).toEqual([{ key: 'pilot.effortCeiling', value: 'xhigh' }])
+    await step($, 'low')
+    await turnDone($)
+    expect(set.length).toBe(1)
+  })
+
+  test('an effort picked before the first prompt of a new chat raises Max too', { options: { effortCeiling: 'high' } } as never, async ($, on) => {
+    engine(on, {}, 'claude-opus-5-5', [], { appEffortSeen: { 'claude-opus-5-5': 'medium' } })
+    mock.clock(on)
+    on('turn.complete', () => ({ text: '' }) as never)
+    recordSteps(on)
+    const set = settings(on)
+    await step($, 'xhigh')
+    await turnDone($)
+    expect(set).toEqual([{ key: 'pilot.effortCeiling', value: 'xhigh' }])
+  })
+
+  test('the app already at a higher effort, not changed, leaves a lower Max alone', { options: { effortCeiling: 'high' } } as never, async ($, on) => {
+    engine(on)
+    mock.clock(on)
+    on('turn.complete', () => ({ text: '' }) as never)
+    recordSteps(on)
+    const set = settings(on)
+    await step($, 'xhigh')
+    await turnDone($)
+    expect(set).toEqual([])
   })
 
   test('/pilot debug says what the app asked for and what was sent', async ($, on) => {

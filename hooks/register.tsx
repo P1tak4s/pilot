@@ -1423,6 +1423,36 @@ export function bounded(effort: Effort, floor: Effort, ceiling: Effort): Effort 
   return EFFORTS[Math.max(lo, Math.min(hi, EFFORTS.indexOf(effort)))]
 }
 
+/** An effort the person picked by hand lifts "Never above" to it, so Auto may reach it too. It never lowers the limit. */
+export function raisedCeiling(ceiling: Effort, picked: string): Effort {
+  return EFFORTS.indexOf(picked as Effort) > EFFORTS.indexOf(ceiling) ? (picked as Effort) : ceiling
+}
+
+// What the app's effort was last seen at, per model, waiting for the turn to end: saving a setting reloads the plugin.
+let seenToKeep: Record<string, string> | null = null
+let isCeilingRaised = false
+/** Notes the app's effort; when the person changed it (now, or before this chat's first prompt), lifts the limit to it. */
+async function noteAppEffort($: EngineInterface, model: string, seen: string, isByPerson: boolean) {
+  const kept = { ...((await $.store.get('appEffortSeen').catch(() => null)) as Record<string, string> | null), ...seenToKeep }
+  const ceiling = raisedCeiling(config.ceiling, seen)
+  if (ceiling !== config.ceiling && (isByPerson || (kept[model] !== undefined && kept[model] !== seen))) {
+    config = { ...config, ceiling }
+    isCeilingRaised = true
+  }
+  if (kept[model] !== seen) seenToKeep = { ...seenToKeep, [model]: seen }
+}
+/** Saves what noteAppEffort lifted, once the turn is over. */
+async function keepAppEffort($: EngineInterface) {
+  const seen = seenToKeep
+  if (!seen) return
+  seenToKeep = null
+  const kept = (await $.store.get('appEffortSeen').catch(() => null)) as Record<string, string> | null
+  await $.store.set('appEffortSeen', { ...kept, ...seen })
+  if (!isCeilingRaised) return
+  isCeilingRaised = false
+  await saveSetting($, 'ceiling', config.ceiling, false)
+}
+
 /** The floor for the prompt at hand: in plan mode the plan's own, when that is higher (never past the ceiling). */
 export function planFloor(floor: Effort, ceiling: Effort, planEffort: JudgeConfig['planEffort'], planning: boolean): Effort {
   if (!planning || planEffort === 'off') return floor
@@ -1940,7 +1970,13 @@ const SETTING_FIELDS = {
   appearance: 'appearance',
 } as const
 
-async function saveSetting($: EngineInterface, field: keyof typeof SETTING_FIELDS, value: string) {
+async function saveSetting($: EngineInterface, field: keyof typeof SETTING_FIELDS, value: string, isByHand = true) {
+  // A limit set by hand stands until the app's effort is changed again: what it was seen at before no longer counts.
+  if (field === 'ceiling' && isByHand) {
+    seenToKeep = null
+    isCeilingRaised = false
+    await $.store.set('appEffortSeen', null).catch(() => undefined)
+  }
   const { deny } = await $.config
     .set({ key: `pilot.${SETTING_FIELDS[field]}`, value })
     .catch((error: unknown) => ({ deny: error instanceof Error ? error.message : String(error) }))
@@ -2252,6 +2288,8 @@ async function pickEffort($: EngineInterface, level: Effort) {
   const t2 = Date.now()
   await typeCommand($, `/effort ${level}`)
   const t3 = Date.now()
+  const ceiling = raisedCeiling(config.ceiling, level)
+  if (ceiling !== config.ceiling) await saveSetting($, 'ceiling', ceiling, false)
   void proof($, `click ${level}: ${t3 - t0} ms (read ${t1 - t0}, state ${t2 - t1}, typed command ${t3 - t2})`)
 }
 
@@ -3733,7 +3771,7 @@ async function slimSettings($: EngineInterface, e: RenderInput<'AbovePrompt'>) {
     { key: 'spend', label: 'Spend', value: String(Math.max(-1, Math.min(1, config.bias))), options: [['-1', 'Save'], ['0', 'Balanced'], ['1', 'Smarter']],
       help: 'How Auto leans on close calls. Save keeps usage low, Smarter thinks harder.', onSelect: set('bias') },
     { key: 'top', label: 'Top effort', value: config.ceiling, options: [['medium', 'Medium'], ['high', 'High'], ['xhigh', 'XHigh'], ['max', 'Max']],
-      help: 'Auto never goes above this. High is a good cap when usage runs low.', onSelect: set('ceiling') },
+      help: 'Auto never goes above this. Picking a higher effort yourself raises it.', onSelect: set('ceiling') },
     { key: 'judge', label: 'Judge', value: config.judge === 'haiku' ? 'haiku' : 'jev', options: [['jev', 'Jev'], ['haiku', 'Haiku']],
       help: 'Who picks the effort. Jev is faster (TypeSafe key). Haiku needs no key.', onSelect: set('judge') },
     { key: 'helpers', label: 'Subagents', value: config.helpers, options: [['on', 'Own effort'], ['off', 'Same as chat']],
@@ -4215,6 +4253,8 @@ export const register: Register = (on, options) => {
         $.ui.toast('pilot: the handoff was not written, nothing was cleared')
       }
     }
+    // Last: a setting saved reloads the plugin, which would cut off what comes after it.
+    if (!e.agentId) await keepAppEffort($).catch(() => undefined)
     return result
   })
 
@@ -4560,6 +4600,7 @@ Saved to ${out}.md and .json` }
       engineEffort = seen
       // The first effort seen is the app's setting; a change the mod did not make is the person's.
       if (isFirst || isByPerson) await update($, appEffort, () => seen)
+      if (isFirst || isByPerson) await noteAppEffort($, e.model, seen, isByPerson)
       // A new chat with Auto off starts from the pick kept from the last chat; the effort the app is on now is the
       // person's (they may have set it before this first prompt), so it wins. A pick made in this chat stays.
       const takesApp = isFirst && pickCarried && !(await read($, isAuto)) && (await read($, pick))?.effort !== seen
